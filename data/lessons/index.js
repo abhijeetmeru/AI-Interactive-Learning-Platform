@@ -3,6 +3,12 @@
 // data/lessons/<module>-<id>.js and registering it below.
 
 export const LESSON_LOADERS = Object.freeze({
+  orientation: () => import('./01-orientation.js'),
+  tokenization: () => import('./01-tokenization.js'),
+  'transformer-architecture': () => import('./01-transformer-architecture.js'),
+  'self-attention': () => import('./01-self-attention.js'),
+  'context-windows': () => import('./01-context-windows.js'),
+  'kv-cache': () => import('./01-kv-cache.js'),
   embeddings: () => import('./04-embeddings.js'),
 });
 

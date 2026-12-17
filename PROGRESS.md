@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-17 (Milestone 3 complete — waiting for review)_
+_Last updated: 2026-12-17 (Milestone 4 in progress — Module 1 done)_
 
 ## Done
 ### Milestone 1: Foundation ✅
@@ -37,14 +37,15 @@ _Last updated: 2026-12-17 (Milestone 3 complete — waiting for review)_
 - Tests: 130 passing (adds curriculum completeness, schema validation, numeric claims = engine, exercise answers = engine, build solutions pass / starters fail, inline markup, term definitions).
 - Checked in the browser: roadmap, level/track pages, coming-later lesson page, the full lesson on desktop and mobile, predict reveal, calculate/hint/solution, build exercise (starter fails 5/5 → solution passes 5/5), quiz, completion; no console errors, no horizontal overflow.
 
-## In progress
-- **Waiting for your review of Milestone 3** (mandatory gate). Review the Embeddings lesson: #/lesson/embeddings
+## In progress — Milestone 4 (Beginner level)
+Review of Milestone 3: approved with no changes.
 
-## Next: Milestone 4 (Beginner level) — after review
-1. Apply review feedback to the exemplar and the lesson template.
-2. Orientation + topics 1–16 and 18–29, module by module (status update after each module), each with visualization, exercises (≥5 per module), quiz.
-3. New visualizations: self-attention heatmap, context window & KV cache, agent loop/ReAct, security playground basics.
-4. Beginner project: Prompt Workbench (checkpoints with tests).
+- ✅ **Module 1 — How LLMs Work**: Orientation, Tokenization, Transformer Architecture, Self-Attention, Context Windows, KV Cache (35 exercises, 25 quiz questions). New engine: `engine/attention.js`, `engine/transformer.js`, `engine/context.js`. New visualizations: Transformer (forward pass + parameter calculator), Self-attention (heatmap, editable vectors), Context & KV cache (window, cache reuse, memory calculator).
+- ⏳ Module 2 — Controlling Model Outputs (topics 6–11)
+- ⏳ Module 3 — Using LLMs in Practice (12–16)
+- ⏳ Module 5 — Your First AI Agent (21–24) + agent loop / ReAct visualization
+- ⏳ Module 6 — AI Security Basics (25–29) + security playground
+- ⏳ Beginner project: Prompt Workbench; Practice, Quizzes and Projects pages
 
 ## Blocked / waiting
-- Review of the exemplar lesson (Milestone 3 gate).
+- Nothing.

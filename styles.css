@@ -1188,3 +1188,86 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .progress-list li::before { content: ''; }
 
 .prereqs .track-link, .prereqs .track-link.is-later { display: inline-flex !important; padding: 0; vertical-align: middle; }
+
+/* ==========================================================================
+   Milestone 4: attention, transformer, context window, KV cache
+   ========================================================================== */
+.check-field { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; align-self: end; padding-bottom: 8px; }
+.check-field input { accent-color: var(--accent); width: 16px; height: 16px; }
+.calc-out { padding: 10px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); }
+
+.att-tokens { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.att-token {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 52px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--viz-selected) calc(var(--w, 0) * 45%), var(--surface));
+  color: var(--text);
+  cursor: pointer;
+}
+.att-token.is-query { outline: 3px solid var(--viz-selected); outline-offset: 1px; font-weight: 700; }
+.att-token.is-top { border-color: var(--viz-selected); border-width: 2px; }
+.att-token.is-masked { opacity: 0.45; background: repeating-linear-gradient(135deg, var(--surface) 0 5px, var(--surface-2) 5px 10px); }
+.att-word { font-weight: 600; font-size: 0.9rem; }
+.att-num { font-family: var(--font-mono); font-size: 0.75rem; }
+.att-output { font-size: 0.9rem; }
+.att-heat-wrap { overflow-x: auto; }
+.att-heat { display: grid; gap: 2px; font-size: 0.72rem; min-width: 420px; max-width: 620px; }
+.att-corner { color: var(--text-muted); font-size: 0.68rem; align-self: end; }
+.att-col { writing-mode: vertical-rl; transform: rotate(180deg); justify-self: center; color: var(--text-muted); padding: 2px 0; }
+.att-rowhead { text-align: right; padding-right: 6px; color: var(--text-muted); align-self: center; }
+.att-rowhead.is-query { color: var(--viz-selected); font-weight: 700; }
+.att-cell { height: 22px; border-radius: 3px; background: color-mix(in srgb, var(--viz-selected) calc(var(--w) * 100%), var(--surface-2)); }
+.att-cell.is-query-row { box-shadow: inset 0 0 0 1px var(--viz-selected); }
+.att-cell.is-masked { background: repeating-linear-gradient(135deg, var(--surface-2) 0 3px, var(--surface) 3px 6px); }
+
+.tf-wrap { overflow-x: auto; }
+.tf-grid { display: grid; gap: 4px 6px; align-items: center; font-size: 0.78rem; min-width: 420px; }
+.tf-head { font-weight: 700; color: var(--text-muted); }
+.tf-token { text-align: center; color: var(--text); }
+.tf-token.is-last { color: var(--viz-selected); }
+.tf-stage { color: var(--text-muted); }
+.tf-stage.is-current { color: var(--accent); font-weight: 700; }
+.tf-cell { padding: 3px; border-radius: 4px; background: var(--surface-2); }
+.tf-cell.is-current { box-shadow: inset 0 0 0 1px var(--accent); }
+.tf-cell.is-last.is-current { box-shadow: inset 0 0 0 2px var(--viz-selected); }
+.vec-strip { display: flex; height: 14px; gap: 1px; }
+.vec-strip span { flex: 1; border-radius: 2px; }
+.vec-strip .pos { background: color-mix(in srgb, var(--track-system-design) calc(var(--a) * 100%), transparent); }
+.vec-strip .neg { background: color-mix(in srgb, var(--track-rag) calc(var(--a) * 100%), transparent); }
+.tf-predict { margin-top: 14px; }
+
+.cw-bar { display: flex; height: 26px; border-radius: 6px; overflow: hidden; border: 1px solid var(--border-strong); margin-bottom: 12px; background: var(--surface-2); }
+.cw-seg { border-right: 2px solid var(--surface); min-width: 3px; }
+.cw-seg.cw-system { background: var(--track-llm); }
+.cw-seg.cw-user { background: var(--track-rag); }
+.cw-seg.cw-assistant { background: var(--track-agents); }
+.cw-seg.is-new { outline: 2px solid var(--viz-selected); outline-offset: -2px; }
+.cw-free { background: var(--surface); }
+.cw-reserve { display: grid; place-items: center; font-size: 0.7rem; color: var(--text-muted); background: repeating-linear-gradient(135deg, var(--surface) 0 5px, var(--surface-2) 5px 10px); }
+.cw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 0.84rem; }
+.cw-msg { display: grid; grid-template-columns: 5.5em 1fr auto; gap: 8px; padding: 5px 8px; border-radius: var(--radius-sm); background: var(--surface-2); border-left: 4px solid var(--border-strong); }
+.cw-msg.cw-system { border-left-color: var(--track-llm); }
+.cw-msg.cw-user { border-left-color: var(--track-rag); }
+.cw-msg.cw-assistant { border-left-color: var(--track-agents); }
+.cw-msg.is-dropped { opacity: 0.5; text-decoration: line-through; text-decoration-color: var(--text-muted); }
+.cw-msg.is-new { outline: 2px solid var(--viz-selected); }
+.cw-msg.is-just-dropped { outline: 2px dashed var(--viz-attack); }
+.cw-role { font-weight: 700; color: var(--text-muted); }
+.cw-tokens { font-family: var(--font-mono); font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; }
+.cw-flag { color: var(--track-security); font-weight: 700; }
+
+.kv-row { display: grid; grid-template-columns: 8.5em 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+.kv-label { font-size: 0.82rem; font-weight: 700; color: var(--text-muted); }
+.kv-tok { display: inline-block; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border-strong); background: var(--surface); font-family: var(--font-mono); font-size: 0.8rem; white-space: pre; }
+.kv-tok.is-gen { border-style: dashed; }
+.kv-tok.is-computed { background: color-mix(in srgb, var(--viz-attack) 16%, var(--surface)); border-color: var(--viz-attack); }
+.kv-tok.is-reused { background: color-mix(in srgb, var(--viz-relevant) 18%, var(--surface)); border-color: var(--viz-relevant); }
+.kv-tok.is-current { outline: 2px solid var(--viz-selected); font-weight: 700; }
+.kv-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 0; margin: 6px 0 0; font-size: 0.84rem; }
+@media (max-width: 640px) { .kv-row { grid-template-columns: 1fr; gap: 4px; } }

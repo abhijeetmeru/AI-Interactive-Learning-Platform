@@ -10,6 +10,24 @@ export const VISUALIZATIONS = Object.freeze([
     mount: async (el) => (await import('../viz/tokenizer-viz.js')).mountTokenizerViz(el),
   },
   {
+    id: 'transformer',
+    title: 'Transformer',
+    description: 'Follow a prompt through embeddings and layers to a next-token prediction; count parameters.',
+    mount: async (el) => (await import('../viz/transformer-viz.js')).mountTransformerViz(el),
+  },
+  {
+    id: 'attention',
+    title: 'Self-attention',
+    description: 'Watch "it" find "dog": query × key → softmax → weighted sum, with a full heatmap.',
+    mount: async (el) => (await import('../viz/attention-viz.js')).mountAttentionViz(el),
+  },
+  {
+    id: 'context',
+    title: 'Context & KV cache',
+    description: 'Messages filling a fixed window, what falls off, and how a KV cache avoids recomputation.',
+    mount: async (el) => (await import('../viz/context-viz.js')).mountContextViz(el),
+  },
+  {
     id: 'sampling',
     title: 'Next-token sampling',
     description: 'How temperature and top-p turn the model’s scores into one chosen word.',

@@ -51,6 +51,11 @@ for (const id of Object.keys(LESSON_LOADERS)) {
     }
   });
 
+  test(`lesson "${id}": key-term definitions are plain text (shown without markup)`, async () => {
+    const lesson = await loadLesson(id);
+    for (const t of lesson.keyTerms) assert.ok(parseInline(t.definition).every((n) => n.t === 'text'), `definition of "${t.term}" contains markup`);
+  });
+
   test(`lesson "${id}": every [[term]] has a key-term definition`, async () => {
     const lesson = await loadLesson(id);
     const defined = new Set(lesson.keyTerms.map((t) => t.term.toLowerCase()));
