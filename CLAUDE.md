@@ -6,7 +6,7 @@ state and `DECISIONS.md` for choices already made. Do not re-decide them.
 
 ## Hard constraints
 - **Vanilla only**: HTML5, CSS3, JavaScript ES2022+ as native ES modules. No frameworks, no build step, no runtime CDN.
-- **Static**: served by any static server (`python3 -m http.server 8000` or `npx serve .`). ES modules don't work over `file://`.
+- **Static**: served by any static server. Use `python3 scripts/serve.py` (no-cache headers + IPv4/IPv6) during development; `python3 -m http.server` / `npx serve .` also work. ES modules don't work over `file://`.
 - **Offline and deterministic**: every lesson, visualization and exercise works with no network and no API key, and gives the same result every time.
 - **Vendored libraries only** in `/assets/vendor`, each with its licence file and version noted in `DECISIONS.md`. Ask before adding anything with a restrictive licence.
 - **No placeholder buttons or dead features.** Unbuilt parts show the "Coming later" panel driven by `data/build-status.js`.
@@ -17,7 +17,7 @@ state and `DECISIONS.md` for choices already made. Do not re-decide them.
 | `engine/` | algorithms, simulators, Mock LLM, trace format, storage logic | **No DOM or browser globals.** Must import and run in Node. Enforced by `tests/app-structure.test.js`. |
 | `visualizations/` | renderers that draw **one trace step** | Stateless: `(container, step, options) → void`. |
 | `modules/` | UI: router, sidebar, components, Player, lesson renderer, pages | DOM allowed. Build elements with `h()` from `modules/dom.js`; **never `innerHTML`** (enforced by test). |
-| `playground/` | sandboxed runner | Learner code runs only in `<iframe sandbox="allow-scripts">` (never `allow-same-origin`), talks via `postMessage` only. |
+| `playground/` | sandboxed runner, `ai` helper library, examples | Learner code runs only in `<iframe sandbox="allow-scripts">` (never `allow-same-origin`), talks via `postMessage` only. See "Sandbox" below. |
 | `exercises/` | exercise definitions and checkers | Pure functions where possible. |
 | `data/` | curriculum, lessons, datasets, embeddings, quizzes, as JS modules | Data only, no DOM. |
 | `scripts/` | offline generators (e.g. embeddings) | Run in Node; output committed; record model and version. |
@@ -30,8 +30,14 @@ Step = { state, highlights, codeLine, operation, metrics, explanation }
 ```
 The final step must equal the simulator's result (tested). Every step has every field (tested).
 
+### Sandbox (Code Playground)
+`modules/playground-widget.js` → `playground/sandbox.js` (main page) creates a hidden `<iframe sandbox="allow-scripts">` whose srcdoc has a CSP blocking all network (`connect-src 'none'`) and `eval`. Inside it `frame-runtime.js` starts a **classic** boot Worker (module Workers can't start in an opaque-origin frame in Chromium), which `import()`s `worker-runtime.js` from a `blob:` URL. The main page sends the `ai` library as source (`module-graph.js` collects `playground/ai-lib.js` and its static imports, rewriting relative imports to `@@MOD:n@@` placeholders that become `blob:` URLs in the worker). Watchdog: kill and recreate the iframe after 6 s with no message from the run (heartbeats count) or 30 s total. `ai-lib.js` may only use **static relative imports** and no DOM. Limits: 50 model calls per run, `runAgent` ≤ 25 steps, 500 console messages.
+
 ### Routing
 Hash routes defined in `modules/router.js` `ROUTES`; every route needs a loader in `modules/pages/index.js` (tested). Never use `href="#id"` for in-page jumps. It would be read as a route. Use buttons that call `scrollIntoView` (see `tableOfContents`).
+
+### Mock LLM
+`engine/mock-llm/`: request `{ messages, tools?, temperature?, top_p?, seed?, max_tokens? }` → response `{ id, model, role, content, tool_calls[{id,name,arguments(object)}], finish_reason, usage{input_tokens,output_tokens,total_tokens}, latency{ttft_ms,total_ms}, scenario, simulated:true }`. Behaviour comes from ordered scenarios in `scenarios.js` (first match wins; the last is a catch-all). Token counts use the real o200k tokenizer. Everything derives from the request, so identical requests give identical responses.
 
 ### Storage
 One key `ai-learn:v1`, logic in `engine/store-core.js` (pure, tested), browser wrapper `modules/storage.js`. Bump `CURRENT_VERSION` and add a `MIGRATIONS` step for any shape change. Never store API keys.

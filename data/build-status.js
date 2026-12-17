@@ -2,7 +2,7 @@
 // render an honest "Coming later" panel from this table instead of a
 // placeholder. Update `CURRENT_MILESTONE` when a milestone is completed.
 
-export const CURRENT_MILESTONE = 1;
+export const CURRENT_MILESTONE = 2;
 
 export const MILESTONES = Object.freeze([
   { number: 1, title: 'Foundation' },
@@ -24,16 +24,6 @@ export const PLANNED_SECTIONS = Object.freeze({
     milestone: 3,
     summary: 'The full 20-module learning path with all 120 topics and the easy example for each.',
     items: ['Every module and topic in order', 'Easy example shown for each topic', 'Prerequisites between lessons'],
-  },
-  'visual-playground': {
-    milestone: 2,
-    summary: 'Every interactive visualization in one place, driven by the shared step-by-step Player.',
-    items: ['Tokenizer with BPE merges', 'Next-token sampling with temperature and top-p', 'Embedding space and cosine similarity', 'Chunking strategies side by side'],
-  },
-  'code-playground': {
-    milestone: 2,
-    summary: 'A sandboxed JavaScript editor with a built-in `ai` helper library and a deterministic Mock LLM.',
-    items: ['Run, Reset and Format', 'Console output with objects and errors', 'Mock LLM chat, streaming and tool calls', 'Infinite-loop protection'],
   },
   practice: {
     milestone: 4,

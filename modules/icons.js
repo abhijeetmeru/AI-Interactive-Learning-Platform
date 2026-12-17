@@ -33,6 +33,16 @@ const PATHS = {
   clock: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 7v5l3 2',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12 11v6M12 7.5v.01',
+  playIcon: 'M7 5v14l12-7z',
+  pause: 'M8 5v14M16 5v14',
+  next: 'M6 5v14l9-7zM18 5v14',
+  prev: 'M18 5v14l-9-7zM6 5v14',
+  reset: 'M4 12a8 8 0 1 0 2.3-5.7M4 4v5h5',
+  copy: 'M9 9h11v11H9zM5 15H4V4h11v1',
+  run: 'M7 5v14l12-7z',
+  trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3',
+  wand: 'M4 20L14 10M15 4v3M18.5 5.5l-2 2M20 9h-3M12 6.5l-2-2',
+  alert: 'M12 3l10 18H2zM12 10v5M12 18v.01',
 };
 
 /**

@@ -1,0 +1,194 @@
+// The `ai` helper library available as a global inside the Code Playground
+// sandbox. It wraps the course engine: the Mock LLM, a real tokenizer,
+// precomputed Acme embeddings, search, chunking, metrics and cost helpers.
+//
+// Runs inside the sandboxed Worker. Everything is offline and deterministic.
+
+import { createMockLLM, MockLLMError } from '../engine/mock-llm/index.js';
+import { createRealTokenizer } from '../engine/tokenizer/real.js';
+import O200K from '../assets/vendor/js-tiktoken/o200k_base.js';
+import { createEmbeddingStore } from '../engine/embeddings/store.js';
+import { EMBEDDINGS_META, EMBEDDING_ITEMS, EMBEDDING_SCALES, EMBEDDING_VECTORS_B64 } from '../data/embeddings/acme-embeddings.js';
+import { allPassages, documentAsText, ACME_DOCUMENTS } from '../data/acme/corpus.js';
+import { cosineSimilarity, dot, norm, normalize } from '../engine/math/vector.js';
+import { createBM25 } from '../engine/search/bm25.js';
+import { createVectorStore } from '../engine/search/vector-store.js';
+import { chunkFixed, chunkSentences, chunkHeadings } from '../engine/chunking.js';
+import { recallAtK, precisionAtK, reciprocalRank, meanReciprocalRank, ndcgAtK } from '../engine/evals/retrieval-metrics.js';
+import { requestCost, ILLUSTRATIVE_PRICES } from '../engine/cost.js';
+
+/** Hard limits that protect the learner from runaway loops. */
+export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+export function createAI() {
+  const usage = { calls: 0, input_tokens: 0, output_tokens: 0, latency_ms: 0 };
+  let tokenizer = null;
+  const tk = () => (tokenizer ??= createRealTokenizer(O200K));
+  let llm = null;
+  const model = () => (llm ??= createMockLLM({ countTokens: (t) => tk().count(t), encode: (t) => tk().encode(t), decode: (ids) => tk().decode(ids) }));
+  let store = null;
+  const emb = () => (store ??= createEmbeddingStore({ meta: EMBEDDINGS_META, items: EMBEDDING_ITEMS, scales: EMBEDDING_SCALES, vectorsB64: EMBEDDING_VECTORS_B64 }));
+  const passages = Object.freeze(allPassages().map((p) => Object.freeze(p)));
+  const passageById = new Map(passages.map((p) => [p.id, p]));
+
+  function spendCall() {
+    if (usage.calls >= LIMITS.modelCallsPerRun) {
+      throw new MockLLMError(
+        'call_limit',
+        `Model call limit reached (${LIMITS.modelCallsPerRun} calls in one run). If this is a loop, does it have a stop condition?`,
+        429,
+      );
+    }
+    usage.calls += 1;
+  }
+  function track(res) {
+    usage.input_tokens += res.usage.input_tokens;
+    usage.output_tokens += res.usage.output_tokens;
+    usage.latency_ms += res.latency.total_ms;
+  }
+
+  const ai = {
+    // ---------- Mock LLM ----------
+    /** Send a chat request to the Mock LLM. Same shape as a real chat API; always simulated. */
+    async chat(params) {
+      spendCall();
+      const res = await model().chat(params);
+      track(res);
+      return res;
+    },
+    /** Stream a response: for await (const event of ai.stream({...})) { … } */
+    async *stream(params) {
+      spendCall();
+      // Simulated timing, sped up 4×. Waits follow a schedule (not one sleep per
+      // token), so a throttled background tab catches up instead of crawling.
+      const start = performance.now();
+      let due = 0;
+      const delay = (ms) => {
+        due += Math.min(ms / 4, 300);
+        const wait = start + due - performance.now();
+        return wait > 4 ? sleep(wait) : Promise.resolve();
+      };
+      for await (const e of model().stream(params, { delay })) {
+        globalThis.__sandboxHeartbeat?.();
+        if (e.type === 'done') track(e.response);
+        yield e;
+      }
+    },
+    /** Turn a response into the assistant message to append to your messages array. */
+    toMessage: (res) => model().toMessage(res),
+    /**
+     * A ready-made agent loop with a stop condition: calls the model, runs requested tools
+     * with your `executors`, repeats until the model answers or `maxSteps` is reached.
+     * @param {{ messages: object[], tools?: object[], executors?: Record<string, (args: any) => any>, maxSteps?: number, onStep?: (info: any) => void }} o
+     */
+    async runAgent({ messages, tools = [], executors = {}, maxSteps = 10, onStep }) {
+      const limit = Math.min(maxSteps, LIMITS.agentMaxSteps);
+      const history = [...messages];
+      for (let step = 1; step <= limit; step++) {
+        const res = await ai.chat({ messages: history, tools });
+        history.push(ai.toMessage(res));
+        onStep?.({ step, response: res });
+        if (res.finish_reason !== 'tool_calls') return { messages: history, steps: step, stopReason: 'answered', final: res.content };
+        for (const call of res.tool_calls) {
+          const fn = executors[call.name];
+          let content;
+          try {
+            if (!fn) throw new Error(`No executor for tool "${call.name}"`);
+            content = JSON.stringify(await fn(call.arguments));
+          } catch (err) {
+            content = JSON.stringify({ error: err.message });
+          }
+          history.push({ role: 'tool', tool_call_id: call.id, content });
+        }
+      }
+      return { messages: history, steps: limit, stopReason: 'max_steps', final: null };
+    },
+    /** Usage in this run so far: { calls, input_tokens, output_tokens, latency_ms } (simulated). */
+    get usage() {
+      return { ...usage };
+    },
+
+    // ---------- Tokens ----------
+    /** Real tokens (OpenAI o200k_base): [{ id, text }]. */
+    tokenize: (text) => tk().tokenize(String(text)),
+    countTokens: (text) => tk().count(String(text)),
+
+    // ---------- Embeddings & similarity ----------
+    /** Embedding vector (384 numbers) for a text. Precomputed for course texts; approximate otherwise. */
+    embed: (text) => emb().embed(text).vector,
+    /** Like embed(), plus whether it was precomputed or approximated and which words were used. */
+    embedDetailed: (text) => emb().embed(text),
+    /** Cosine similarity of two texts (via their embeddings). */
+    similarity: (a, b) => emb().similarity(a, b),
+    cosineSimilarity,
+    dot,
+    norm,
+    normalize,
+    /**
+     * Nearest Acme passages to a query text or vector.
+     * @param {string | number[]} query
+     * @param {{ k?: number, filter?: (passage: object) => boolean }} [opts]
+     */
+    nearest(query, { k = 5, filter } = {}) {
+      const vector = typeof query === 'string' ? emb().embed(query).vector : query;
+      return emb()
+        .nearest(vector, { k, filter: filter ? (e) => filter(passageById.get(e.id)) : undefined })
+        .map((r) => ({ ...passageById.get(r.id), score: r.score }));
+    },
+
+    // ---------- Course data (fictional Acme Cycles) ----------
+    passages,
+    documents: Object.freeze({
+      list: () => ACME_DOCUMENTS.map((d) => ({ id: d.id, title: d.title, type: d.type, access: d.access })),
+      text: (id) => documentAsText(id),
+    }),
+
+    // ---------- Search ----------
+    /** BM25 keyword index over `docs` ({ id, text }[]); defaults to the Acme passages. */
+    bm25: (docs = passages) => createBM25(docs),
+    createVectorStore,
+
+    // ---------- Chunking ----------
+    chunk: Object.freeze({ fixed: chunkFixed, sentences: chunkSentences, headings: chunkHeadings }),
+
+    // ---------- Evaluation ----------
+    metrics: Object.freeze({ recallAtK, precisionAtK, reciprocalRank, meanReciprocalRank, ndcgAtK }),
+    /**
+     * Run `fn` on every case and check the output.
+     * @param {{ input: any, expected: any }[]} cases
+     * @param {(input: any) => any} fn
+     * @param {{ check?: (output: any, expected: any) => boolean }} [opts] default: deep equality via JSON
+     */
+    async evaluate(cases, fn, { check = (o, e) => JSON.stringify(o) === JSON.stringify(e) } = {}) {
+      const results = [];
+      for (const c of cases) {
+        let output;
+        let error = null;
+        try {
+          output = await fn(c.input);
+        } catch (err) {
+          error = err.message;
+        }
+        results.push({ input: c.input, expected: c.expected, output, pass: !error && check(output, c.expected), error });
+      }
+      const passed = results.filter((r) => r.pass).length;
+      return { passed, total: cases.length, score: cases.length ? passed / cases.length : 0, results };
+    },
+
+    // ---------- Cost ----------
+    /**
+     * Cost of a response's usage at prices YOU provide (per million tokens).
+     * @param {{ input_tokens: number, output_tokens: number }} usage
+     * @param {{ inputPricePerMillion: number, outputPricePerMillion: number }} prices
+     */
+    cost: (u, prices = ILLUSTRATIVE_PRICES) =>
+      requestCost({ inputTokens: u.input_tokens, outputTokens: u.output_tokens, inputPricePerMillion: prices.inputPricePerMillion, outputPricePerMillion: prices.outputPricePerMillion }),
+    ILLUSTRATIVE_PRICES,
+
+    sleep,
+    LIMITS,
+  };
+  return ai;
+}

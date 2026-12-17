@@ -25,5 +25,25 @@ Decisions made during the build, each with a one-line reason. Newest at the bott
 - **Breakpoints**: right panel becomes a drawer below 1200px, left sidebar below 900px: three columns need about 1200px to keep the content readable.
 - **`page-header` is a `<div>`**, not `<header>`: inside `<main>` it would create a second "banner" landmark.
 - **Level and track pages are real pages now** (modules and topic ranges, track description) with an honest "Coming later" panel for lessons, rather than empty placeholders.
-- **Local preview uses `http://127.0.0.1:8000`**: on this Mac, `localhost` resolved to IPv6, where `python3 -m http.server` doesn't listen.
+- ~~**Local preview uses `http://127.0.0.1:8000`**~~ (superseded in Milestone 2 by `scripts/serve.py`, which listens on IPv6 too): on this Mac `localhost` resolved to IPv6, where `python3 -m http.server` did not listen.
 - **`package.json` has no dependencies**: it only sets `"type": "module"` (so Node treats `.js` as ESM for tests) and `npm test` / `npm start` shortcuts.
+
+## Milestone 2 (2026-12-17)
+- **Vendored libraries**: js-tiktoken 1.0.21 (`o200k_base`), CodeMirror 5.65.21, Prism 1.30.0, all MIT; details in `assets/vendor/README.md`. These are the versions npm served on the day.
+- **js-tiktoken patched in one line** (`base64-js` import → our 30-line `base64.js`): its build imports a bare package name, which browsers can't resolve without a bundler.
+- **Embeddings**: `Xenova/all-MiniLM-L6-v2` (384 dims) via `@huggingface/transformers` 4.3.2, mean pooling and L2-normalized; 652 items (29 passages, 10 preset queries, 25 lesson words, 588 vocabulary words). Small, open, well known, and good enough for the neighbours to make sense (tested).
+- **Embeddings stored as int8 with a per-vector scale (363 KB)**: about 4× smaller than float32 JSON; measured max cosine error 0.003. This also previews the quantization lesson.
+- **Free-text queries get an approximate vector** (mean of known word vectors, labelled "approximate"): running the model in the browser would add a ~25 MB model and a WASM runtime. Exact presets use the real model's vectors.
+- **2D view uses PCA computed at runtime** (deterministic power iteration). The explained variance is shown, and similarity is always computed on the full vectors, never on the 2D picture.
+- **Mock LLM tool-call `arguments` is a plain object.** Real APIs differ (a JSON string in OpenAI's API, an object in Anthropic's); the lesson text will say so.
+- **Mock LLM latency model** (base 250 ms + 0.05 ms per input token + 22 ms per output token, ±10% seeded jitter) is illustrative and labelled simulated.
+- **Sandbox = sandboxed iframe + classic boot Worker + blob-module runtime.** Module Workers fail to start in opaque-origin frames in Chromium (verified in the preview browser); classic Workers can `import()` blob modules. The Worker also keeps infinite loops off every page thread.
+- **The `ai` library is sent into the sandbox as source** (`module-graph.js`): an opaque-origin frame can't fetch our modules (module scripts need CORS, and plain static servers don't send CORS headers).
+- **CSP inside the sandbox** blocks network and `eval` (verified: `fetch` and `eval` fail). This is defence in depth, and a live example for the tool-sandboxing lesson.
+- **Watchdog uses inactivity (6 s) plus a hard cap (30 s)**, with heartbeats from streaming. A fixed total timeout killed legitimate streams when the tab was in the background (timers are throttled there).
+- **Streaming delays follow a schedule** rather than one sleep per token, so throttled timers catch up instead of crawling.
+- **"Format" re-indents and trims** rather than running a full formatter: Prettier would add about 1 MB to vendor. The button's tooltip says "Re-indent the code".
+- **Playground code is saved per example** under `state.playground["<scope>:<exampleId>"]`, and deleted again when it equals the original.
+- **Player layout uses container queries**: visualizations appear in places of different widths (playground, lessons, mobile), so the layout follows the Player's own width, not the window's.
+- **Dev server `scripts/serve.py`**: sends `Cache-Control: no-cache` because stale cached ES modules caused confusing results after updates, and listens on IPv6 + IPv4 so `localhost` works.
+- **Known limitation: syntax errors show no line number.** Chromium doesn't report positions for module parse errors; runtime errors do show line numbers and highlight the line.

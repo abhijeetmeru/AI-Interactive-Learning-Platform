@@ -63,9 +63,12 @@ function jsFiles(dir) {
 }
 
 test('/engine has no DOM or browser-global code', () => {
-  const forbidden = /\b(document|window|localStorage|HTMLElement|navigator)\b/;
+  const forbidden = /\b(document|window|localStorage|navigator)\s*\.|\bHTMLElement\b/;
   for (const file of jsFiles(join(root, 'engine'))) {
-    const code = readFileSync(file, 'utf8').replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const code = readFileSync(file, 'utf8')
+      .replace(/\/\*[\s\S]*?\*\//g, '') // block comments
+      .replace(/(['"`])(?:\\.|(?!\1)[^\\])*\1/g, '""') // string literals (prose may mention "window" etc.)
+      .replace(/\/\/.*$/gm, ''); // line comments
     assert.doesNotMatch(code, forbidden, file);
   }
 });

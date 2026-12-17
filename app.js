@@ -135,6 +135,7 @@ let pendingNotice = storageNotice();
 // ---------- Rendering ----------
 let renderToken = 0;
 let firstRender = true;
+let currentView = null;
 
 async function renderRoute(route) {
   const token = ++renderToken;
@@ -161,6 +162,12 @@ async function renderRoute(route) {
     };
   }
 
+  try {
+    currentView?.destroy?.(); // stop timers of the page we are leaving
+  } catch (err) {
+    console.error(err);
+  }
+  currentView = view;
   replaceChildren(els.main, pendingNotice, view.main);
   pendingNotice = null;
 
