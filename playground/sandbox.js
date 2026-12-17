@@ -55,7 +55,7 @@ export function createSandbox({ onEvent, idleTimeoutMs = 6000, maxRunMs = 30000,
       const p = pending;
       p.clear();
       pending = null;
-      p.resolve({ status: d.ok ? 'done' : 'error', usage: d.usage ?? null, wallMs: d.wallMs ?? null });
+      p.resolve({ status: d.ok ? 'done' : 'error', usage: d.usage ?? null, checks: d.checks ?? [], wallMs: d.wallMs ?? null });
     } else onEvent(d);
   }
   window.addEventListener('message', onMessage);

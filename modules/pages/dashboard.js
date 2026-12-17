@@ -64,7 +64,8 @@ export function render() {
       h(
         'div',
         { class: 'hero-actions' },
-        h('a', { class: 'btn btn-primary', href: '#/level/beginner' }, 'Start with the Beginner level', icon('arrow', { size: 16 })),
+        h('a', { class: 'btn btn-primary', href: '#/roadmap' }, 'See the learning roadmap', icon('arrow', { size: 16 })),
+        h('a', { class: 'btn btn-secondary', href: '#/lesson/embeddings' }, 'Try a full lesson: Embeddings'),
       ),
     ),
 

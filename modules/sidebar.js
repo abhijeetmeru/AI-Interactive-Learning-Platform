@@ -9,7 +9,7 @@ import { PLANNED_SECTIONS, CURRENT_MILESTONE } from '../data/build-status.js';
 /** Routes that are entirely "coming later" get a small "Soon" tag. */
 function isComingLater(routeName) {
   const planned = PLANNED_SECTIONS[routeName];
-  return Boolean(planned) && planned.milestone > CURRENT_MILESTONE && routeName !== 'level' && routeName !== 'track';
+  return Boolean(planned) && planned.milestone > CURRENT_MILESTONE;
 }
 
 /** @returns {{ element: HTMLElement, setActive: (hash: string) => void }} */

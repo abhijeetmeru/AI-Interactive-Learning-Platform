@@ -42,8 +42,13 @@ Hash routes defined in `modules/router.js` `ROUTES`; every route needs a loader 
 ### Storage
 One key `ai-learn:v1`, logic in `engine/store-core.js` (pure, tested), browser wrapper `modules/storage.js`. Bump `CURRENT_VERSION` and add a `MIGRATIONS` step for any shape change. Never store API keys.
 
-## Lesson schema (finalised in Milestone 3)
-Each lesson is one file `data/lessons/<module-number>-<slug>.js` exporting a plain object: `id`, `topic` (1–120, or 0 for orientation), `title`, `track`, `level`, `module`, `prerequisites[]`, `related[]` (cross-track lesson ids), `checked?: { against, version, date, source }` (required for any tool, protocol or standard), and sections **A–L** in order: easyExample, whatIsIt, whyNeeded, predict, underTheHood, visual, code, tradeoffs, mistakes, practice, knowledgeCheck, takeaways. Sections are arrays of typed blocks. Worked numbers reference engine functions so tests can recompute them.
+## Lesson schema (engine/lesson-schema.js — validated by tests)
+- One file per lesson: `data/lessons/<module, 2 digits>-<id>.js`, default-exporting a plain object; register it in `data/lessons/index.js`. The curriculum (`data/curriculum.js`) already lists all 120 topics + orientation with id, track, module and easy example; the lesson's `id/topic/track/level/module` must match it.
+- Fields: `summary`, `minutes`, `objectives[]`, `prerequisites[]`, `related[]` (curriculum ids, cross-track), `keyTerms[{term, definition}]`, `checked[{subject, version, date YYYY-MM-DD, source}]` (required when the curriculum marks `tool: true`), `sections` A–L in order (`easyExample, whatIsIt, whyNeeded, predict, underTheHood, visual, code, tradeoffs, mistakes, practice, knowledgeCheck, takeaways`), `exercises[]`, `quiz[]` (3–5, exactly one correct option each, every option explained), `checks[]`.
+- Blocks: `p, list, callout(note|reality|warning|tip), math, worked, flow, table, code, viz, playground, predict, vectors, exercises, quiz, label`. Inline markup: `**bold**`, `*italic*`, `` `code` ``, `[[term]]` (must be in keyTerms), `[label](#/lesson/id)`. No nested backticks inside inline code.
+- **Every number stated in the text gets a `checks` entry** `{ id, compute: () => engineValue, expected, tolerance }` (may be async). Worked/predict blocks reference them with `checkId`. Tests recompute all of them.
+- Exercises: `predict|design` (options with `why`, optional `verify()` returning the correct option text), `calculate` (`answer`, `tolerance`, `verify()`), `build|fix-bug` (`starter`, `checkCode` using `ai.check/checkClose/checkEqual`, `solution.code`). Each needs `expected`, ≥1 hint, `solution.explanation`; at least one easy, medium and hard per lesson. Tests: solutions pass all checks, starters fail at least one.
+- The Embeddings lesson (`data/lessons/04-embeddings.js`) is the reference for structure and depth.
 
 ## Content rules
 - Open every lesson with its everyday easy example from the curriculum. Define every term before use; introduce maths in plain words with a tiny worked example the first time it's needed. The learner is an experienced JS developer with no ML background.
@@ -53,6 +58,7 @@ Each lesson is one file `data/lessons/<module-number>-<slug>.js` exporting a pla
 - Fast-changing facts (SDKs, protocols, standards): check official docs first; record version + date in `checked`, shown in the lesson.
 - Python-first tools: official Python example marked "Python — read-only, run locally", plus a JS/TS version where an official one exists. Copy or verify against the docs, never write from memory.
 - The course dataset is the fictional **Acme Cycles**; all names invented.
+- **Re-read every claim against the data**: run the numbers (add a `checks` entry) rather than trusting intuition — e.g. "scores rarely go below 0" was false for our embeddings.
 - Later lessons are as detailed as the first. If you run out of room, stop at a clean boundary and update `PROGRESS.md`. Never thin out content.
 
 ## UI rules

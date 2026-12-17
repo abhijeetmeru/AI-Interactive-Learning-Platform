@@ -1,11 +1,11 @@
-// Level overview: its modules and topic ranges. Lessons are listed here once
-// the curriculum data exists (Milestone 3) and become interactive as each
-// level is built.
+// Level overview: its modules and every topic in them.
 
 import { h } from '../dom.js';
-import { pageHeader, section, comingLaterPanel, asideBlock, tableOfContents, badge } from '../components.js';
+import { pageHeader, section, asideBlock, tableOfContents, badge } from '../components.js';
+import { topicList } from '../curriculum-view.js';
 import { getLevel, LEVELS } from '../../data/levels.js';
-import { PLANNED_SECTIONS } from '../../data/build-status.js';
+import { topicsInModule } from '../../data/curriculum.js';
+import { isBuilt } from '../../data/lessons/index.js';
 import { render as renderNotFound } from './not-found.js';
 
 export function render(route) {
@@ -16,12 +16,14 @@ export function render(route) {
   const first = level.modules[0].firstTopic;
   const last = level.modules.at(-1).lastTopic;
   const index = LEVELS.indexOf(level);
+  const entries = level.modules.flatMap((m) => topicsInModule(m.number));
+  const built = entries.filter((e) => isBuilt(e.id)).length;
 
   return {
     title: `${level.name} level`,
     main: h(
       'div',
-      { class: 'page' },
+      { class: 'page page-wide' },
       pageHeader({
         eyebrow: `Level ${index + 1} of ${LEVELS.length}`,
         title: `${level.name}: ${level.tagline}`,
@@ -29,43 +31,20 @@ export function render(route) {
         badges: [
           badge(`${level.modules.length} modules`, { iconName: 'layers' }),
           badge(`${topicCount} topics (#${first}–#${last})`, { iconName: 'book' }),
+          badge(`${built} available now`, { iconName: 'check' }),
         ],
       }),
-      comingLaterPanel({
-        milestone: level.milestone,
-        summary: `The ${level.name} lessons are built in Milestone ${level.milestone}. The full topic list, with the easy example for each topic, appears in Milestone ${PLANNED_SECTIONS.level.milestone}.`,
-      }),
-      section(
-        { title: 'Modules', intro: 'Modules are taken in order; each builds on the ones before it.' },
-        h(
-          'ol',
-          { class: 'module-list' },
-          level.modules.map((m) =>
-            h(
-              'li',
-              { class: 'module-item' },
-              h('span', { class: 'module-number', attrs: { 'aria-hidden': 'true' } }, String(m.number)),
-              h(
-                'div',
-                {},
-                h('h3', { class: 'module-title' }, `Module ${m.number}: ${m.title}`),
-                h('p', { class: 'module-meta' }, `Topics ${m.firstTopic}–${m.lastTopic} · ${m.lastTopic - m.firstTopic + 1} lessons`),
-              ),
-            ),
-          ),
-        ),
+      level.modules.map((m) =>
+        section({ id: `module-${m.number}`, title: `Module ${m.number}: ${m.title}` }, topicList(topicsInModule(m.number), `Module ${m.number} topics`)),
       ),
     ),
     aside: [
-      tableOfContents([{ id: 'modules', title: 'Modules' }]),
+      tableOfContents(level.modules.map((m) => ({ id: `module-${m.number}`, title: `${m.number}. ${m.title}` }))),
       asideBlock(
-        'Other levels',
-        h(
-          'ul',
-          { class: 'aside-links' },
-          LEVELS.filter((l) => l !== level).map((l) => h('li', {}, h('a', { href: `#/level/${l.id}` }, l.name))),
-        ),
+        'When',
+        h('p', { class: 'aside-text' }, `Lessons marked “Coming later” are built in Milestone ${level.milestone}.`),
       ),
+      asideBlock('Other levels', h('ul', { class: 'aside-links' }, LEVELS.filter((l) => l !== level).map((l) => h('li', {}, h('a', { href: `#/level/${l.id}` }, l.name))))),
     ],
   };
 }

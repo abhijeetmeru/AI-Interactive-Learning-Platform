@@ -2,7 +2,7 @@
 
 An offline, interactive course that teaches practical AI engineering — how LLMs work, RAG, agents, evaluation, security and production system design — from zero to advanced, through visualizations, a sandboxed code playground and exercises.
 
-> **Status:** Milestones 1–2 of 8 complete (foundation, engine, Visual and Code Playgrounds). See [PROGRESS.md](PROGRESS.md).
+> **Status:** Milestones 1–3 of 8 complete (foundation, engine, playgrounds, curriculum roadmap and the exemplar Embeddings lesson). See [PROGRESS.md](PROGRESS.md).
 
 ## Run locally
 ES modules don't load over `file://`, so serve the project root:
@@ -51,6 +51,8 @@ Project rules are in [CLAUDE.md](CLAUDE.md); decisions and their reasons in [DEC
 ## Implemented so far
 - Dashboard, level and track pages, responsive layout, light/dark theme, versioned local storage.
 - **Visual Playground**: tokenizer (real o200k tokens, cost estimate, BPE training step by step), next-token sampling (temperature, top-p, seeds), embedding space (nearest neighbours in a 2D PCA view), chunking (fixed / sentence / heading, overlap).
+- **Learning Roadmap** with all 120 topics and their easy examples; level and track pages.
+- **Lessons**: the complete Embeddings lesson (#17) with sections A–L, visualization, playground, 8 exercises and a quiz.
 - **Code Playground**: sandboxed JavaScript with a deterministic Mock LLM (chat, streaming, tool calls), real tokenizer, embeddings, BM25, vector store, chunking, metrics and cost helpers; 11 runnable examples.
 
 ## Pending
@@ -67,4 +69,5 @@ Milestones 3–8: curriculum and lessons, exercises and quizzes, progress tracki
 - **Add a visualization**: write a simulator in `engine/` that returns `makeStep(...)` steps, a stateless renderer in `visualizations/`, a mount function in `modules/viz/`, and register it in `modules/pages/visualizations-registry.js`. Add a test that the trace validates and its final step matches the simulator's result.
 - **Add a Mock LLM scenario**: append `{ id, description, match(ctx), respond(ctx) }` to `engine/mock-llm/scenarios.js` before the `fallback` entry, and add a test in `tests/engine/mock-llm.test.js`.
 - **Add a playground example**: append to `playground/examples.js`; the test suite runs every example automatically.
-- Lessons and exercises: documented when the lesson schema lands (Milestone 3).
+- **Add a lesson**: create `data/lessons/<module>-<id>.js` (copy the structure of `04-embeddings.js`; the id must exist in `data/curriculum.js`), register it in `data/lessons/index.js`, and run `npm test` — the schema validator lists anything missing. Put every number you state into `checks` so tests recompute it.
+- **Add an exercise**: append to the lesson's `exercises` array. `calculate` needs `answer`, `tolerance` and `verify()`; `build`/`fix-bug` need `starter`, `checkCode` (using `ai.check`, `ai.checkClose`, `ai.checkEqual`) and `solution.code`. Tests confirm the solution passes and the starter fails.

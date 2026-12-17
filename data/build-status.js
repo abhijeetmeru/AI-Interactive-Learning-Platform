@@ -2,7 +2,7 @@
 // render an honest "Coming later" panel from this table instead of a
 // placeholder. Update `CURRENT_MILESTONE` when a milestone is completed.
 
-export const CURRENT_MILESTONE = 2;
+export const CURRENT_MILESTONE = 3;
 
 export const MILESTONES = Object.freeze([
   { number: 1, title: 'Foundation' },
@@ -20,11 +20,6 @@ export const MILESTONES = Object.freeze([
  * @type {Record<string, { milestone: number, summary: string, items: string[] }>}
  */
 export const PLANNED_SECTIONS = Object.freeze({
-  roadmap: {
-    milestone: 3,
-    summary: 'The full 20-module learning path with all 120 topics and the easy example for each.',
-    items: ['Every module and topic in order', 'Easy example shown for each topic', 'Prerequisites between lessons'],
-  },
   practice: {
     milestone: 4,
     summary: 'Predict, Calculate, Build, Fix-the-bug, Design and Attack & defend exercises with automatic checking.',
@@ -59,15 +54,5 @@ export const PLANNED_SECTIONS = Object.freeze({
     milestone: 8,
     summary: 'Fast review: definitions with easy examples, metric formulas, cheat sheets and interview questions.',
     items: ['Security checklist', 'Architecture cheat sheets', 'Common AI engineering interview questions'],
-  },
-  level: {
-    milestone: 3,
-    summary: 'Lessons for this level appear in the roadmap in Milestone 3 and become interactive as each level is built.',
-    items: [],
-  },
-  track: {
-    milestone: 3,
-    summary: 'Lessons tagged with this track appear here from Milestone 3, alongside your progress on the track.',
-    items: [],
   },
 });

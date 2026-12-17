@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-17 (Milestone 2 complete)_
+_Last updated: 2026-12-17 (Milestone 3 complete — waiting for review)_
 
 ## Done
 ### Milestone 1: Foundation ✅
@@ -26,17 +26,25 @@ _Last updated: 2026-12-17 (Milestone 2 complete)_
 - Tests: 115 passing (engine, traces, Mock LLM determinism/termination, embeddings quality, sandbox module graph, console serializer, every playground example).
 - Checked in the browser: all 4 visualizations, all 11 examples, infinite-loop recovery, sandbox isolation (no DOM/storage/network/eval), mobile + dark mode, no console errors.
 
-## In progress
-- Nothing.
+### Milestone 3: Curriculum skeleton + exemplar lesson ✅ (review gate)
+- **Curriculum** (`data/curriculum.js`): orientation + all 120 topics with track, module, level and easy example; tool topics flagged.
+- **Learning Roadmap** page (filter by track), **Level** pages and **Track** pages listing every topic with its easy example; unbuilt topics are non-interactive and labelled "Coming later · M<n>".
+- **Lesson schema + validator** (`engine/lesson-schema.js`) and **single lesson renderer** (`modules/pages/lesson.js`, `modules/lesson/*`): sections A–L, objectives, prerequisites, key-term tooltips, "checked against" note, right panel (contents, progress, key terms, related lessons, sources), previous/next, mark complete.
+- **Block types**: paragraph, list, callouts (incl. "In reality"), formula, worked example, flow diagram, table, code with line notes + copy, 2D vector diagram, predict-first, embedded visualization, embedded playground, exercises, quiz, data labels.
+- **Exercise engine**: predict, design, calculate (fractions accepted), build and fix-the-bug (sandboxed checks via `ai.check*`); progressive hints; solution on request; solved state saved.
+- **Quiz**: submit all, per-question feedback with explanations, best score saved.
+- **Exemplar lesson: Embeddings (#17)** — all sections, 8 exercises (2 easy, 4 medium, 2 hard), 5 quiz questions, 3 playground examples, 9 numeric checks; checked against transformers.js 4.3.2, sentence-transformers 6.3.0 and the all-MiniLM-L6-v2 model card.
+- Tests: 130 passing (adds curriculum completeness, schema validation, numeric claims = engine, exercise answers = engine, build solutions pass / starters fail, inline markup, term definitions).
+- Checked in the browser: roadmap, level/track pages, coming-later lesson page, the full lesson on desktop and mobile, predict reveal, calculate/hint/solution, build exercise (starter fails 5/5 → solution passes 5/5), quiz, completion; no console errors, no horizontal overflow.
 
-## Next: Milestone 3 (Curriculum skeleton + Embeddings exemplar) — REVIEW GATE
-1. Lesson schema (`engine/lesson-schema.js` validator) and the curriculum data for all 120 topics + orientation (title, track, level, module, easy example, prerequisites, related lessons).
-2. Learning Roadmap page and real Level/Track pages listing every topic with its easy example ("Coming later" until built).
-3. Lesson renderer (sections A–L, right-panel TOC, key terms, related lessons, checked-against note) with embedded Player visualizations and playground.
-4. Exemplar lesson: Embeddings (#17) — all sections, worked cosine example, embedding-space visualization, playground examples, ≥5 exercises, quiz.
-5. Exercise engine (predict / calculate / build with checks, hints, solutions) and quiz component.
-6. Tests: schema validation, all 120 topics present, worked numbers = engine, quiz answers single-correct, exercise solutions pass.
-7. **Stop for review.**
+## In progress
+- **Waiting for your review of Milestone 3** (mandatory gate). Review the Embeddings lesson: #/lesson/embeddings
+
+## Next: Milestone 4 (Beginner level) — after review
+1. Apply review feedback to the exemplar and the lesson template.
+2. Orientation + topics 1–16 and 18–29, module by module (status update after each module), each with visualization, exercises (≥5 per module), quiz.
+3. New visualizations: self-attention heatmap, context window & KV cache, agent loop/ReAct, security playground basics.
+4. Beginner project: Prompt Workbench (checkpoints with tests).
 
 ## Blocked / waiting
-- Nothing.
+- Review of the exemplar lesson (Milestone 3 gate).

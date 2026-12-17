@@ -24,6 +24,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function createAI() {
   const usage = { calls: 0, input_tokens: 0, output_tokens: 0, latency_ms: 0 };
+  const checks = [];
   let tokenizer = null;
   const tk = () => (tokenizer ??= createRealTokenizer(O200K));
   let llm = null;
@@ -186,6 +187,25 @@ export function createAI() {
     cost: (u, prices = ILLUSTRATIVE_PRICES) =>
       requestCost({ inputTokens: u.input_tokens, outputTokens: u.output_tokens, inputPricePerMillion: prices.inputPricePerMillion, outputPricePerMillion: prices.outputPricePerMillion }),
     ILLUSTRATIVE_PRICES,
+
+    // ---------- Exercise checks (used by exercise check code) ----------
+    /** Record a pass/fail check with a learner-friendly message. */
+    check(name, pass, detail = '') {
+      checks.push({ name: String(name), pass: Boolean(pass), detail: pass ? '' : String(detail) });
+      return Boolean(pass);
+    },
+    /** Check two numbers are within `tol`. */
+    checkClose(name, actual, expected, tol = 1e-6) {
+      const ok = typeof actual === 'number' && Math.abs(actual - expected) <= tol;
+      return ai.check(name, ok, `expected ${expected}, got ${typeof actual === 'number' ? actual : JSON.stringify(actual)}`);
+    },
+    /** Check deep equality (via JSON). */
+    checkEqual(name, actual, expected) {
+      const ok = JSON.stringify(actual) === JSON.stringify(expected);
+      return ai.check(name, ok, `expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+    },
+    /** Results of all checks recorded in this run. */
+    checkResults: () => checks.map((c) => ({ ...c })),
 
     sleep,
     LIMITS,

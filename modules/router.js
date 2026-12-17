@@ -11,6 +11,7 @@ export const ROUTES = Object.freeze({
   roadmap: '/roadmap',
   level: '/level/:id',
   track: '/track/:id',
+  lesson: '/lesson/:id',
   'visual-playground': '/visual-playground',
   'code-playground': '/code-playground',
   practice: '/practice',

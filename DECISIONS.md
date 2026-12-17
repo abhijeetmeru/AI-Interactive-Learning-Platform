@@ -47,3 +47,15 @@ Decisions made during the build, each with a one-line reason. Newest at the bott
 - **Player layout uses container queries**: visualizations appear in places of different widths (playground, lessons, mobile), so the layout follows the Player's own width, not the window's.
 - **Dev server `scripts/serve.py`**: sends `Cache-Control: no-cache` because stale cached ES modules caused confusing results after updates, and listens on IPv6 + IPv4 so `localhost` works.
 - **Known limitation: syntax errors show no line number.** Chromium doesn't report positions for module parse errors; runtime errors do show line numbers and highlight the line.
+
+## Milestone 3 (2026-12-17)
+- **Track assignment for the 120 topics** (in `data/curriculum.js`): Modules 1–2 → LLM; Prompt Caching and Token Pricing → System Design (they are cost/architecture topics); Hallucinations, Multimodal, Open vs Closed → LLM; P95 Latency and Cost per Request → System Design; Modules 17 → LLM; the security-flavoured topics in Modules 10, 12, 13, 20 → Security; retrieval metrics and observability → Evals. Each topic sits in the track a learner would look in first.
+- **`tool: true` topics** (must record version and date checked): OWASP Top 10 for LLMs, pgvector, Agent Skills, MCP servers/clients/trust, A2A, LangGraph, OpenAI Agents SDK, Langfuse, OpenTelemetry for LLMs, vLLM.
+- **Lesson content is JS objects with typed blocks and a tiny inline markup**: the brief asks for data rendered by one renderer, and JS (not Markdown or JSON) lets lessons hold `checks` and `verify()` functions that call the engine, so every number is tested.
+- **The orientation lesson is listed with Module 1** (topic 0); it is written in Milestone 4 with the rest of the Beginner level.
+- **Unbuilt topics**: the roadmap and level/track rows are non-interactive (no link). Their `#/lesson/<id>` URL shows a "Coming later" page with the easy example (reachable only from in-lesson cross-links, which are marked "(later)").
+- **Build and fix-the-bug exercises run in the same sandbox as the playground**: the learner's code and the exercise's check code run as one module (check code in its own block), and results come back through `ai.check*`. There is one sandbox per lesson page, created on first use.
+- **Calculate answers accept fractions** ("4/5"), commas and the "−" sign, with a per-exercise tolerance.
+- **Progress data is recorded from now on** (lesson completion, solved exercises, quiz best/last/attempts, recent lessons, active days in local time); the Progress page that shows it comes in Milestone 5.
+- **Python example uses the official sentence-transformers README snippet** (PyPI page, v6.3.0, checked 2026-12-17), because the sbert.net quickstart now shows a different model. `normalize_embeddings` is left out because its wording wasn't confirmed verbatim.
+- **Accuracy fixes found by checking against data**: a draft said similarity "rarely goes below 0" (false: 490 of 2,016 pairs are negative, min −0.20) and that embeddings can't be turned back into text (softened: research shows partial reconstruction of short texts; added a privacy note). Both are now tested or reworded.

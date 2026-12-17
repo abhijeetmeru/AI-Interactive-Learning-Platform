@@ -123,9 +123,9 @@ export async function main({ modules, code }) {
     post({ type: 'started' });
     userUrl = URL.createObjectURL(new Blob([code], { type: 'text/javascript' }));
     await import(userUrl);
-    post({ type: 'done', ok: true, usage: ai.usage, wallMs: Math.round(performance.now() - started) });
+    post({ type: 'done', ok: true, usage: ai.usage, checks: ai.checkResults(), wallMs: Math.round(performance.now() - started) });
   } catch (err) {
     post({ type: 'error', error: describeError(err) });
-    post({ type: 'done', ok: false, usage: ai?.usage ?? null, wallMs: Math.round(performance.now() - started) });
+    post({ type: 'done', ok: false, usage: ai?.usage ?? null, checks: ai?.checkResults() ?? [], wallMs: Math.round(performance.now() - started) });
   }
 }
