@@ -1,0 +1,64 @@
+# CLAUDE.md — permanent project rules
+
+Interactive, offline, static learning platform for practical AI engineering
+(120 required topics, 6 tracks, 3 levels). Read `PROGRESS.md` for current
+state and `DECISIONS.md` for choices already made. Do not re-decide them.
+
+## Hard constraints
+- **Vanilla only**: HTML5, CSS3, JavaScript ES2022+ as native ES modules. No frameworks, no build step, no runtime CDN.
+- **Static**: served by any static server (`python3 -m http.server 8000` or `npx serve .`). ES modules don't work over `file://`.
+- **Offline and deterministic**: every lesson, visualization and exercise works with no network and no API key, and gives the same result every time.
+- **Vendored libraries only** in `/assets/vendor`, each with its licence file and version noted in `DECISIONS.md`. Ask before adding anything with a restrictive licence.
+- **No placeholder buttons or dead features.** Unbuilt parts show the "Coming later" panel driven by `data/build-status.js`.
+
+## Architecture
+| Folder | Holds | Rule |
+|---|---|---|
+| `engine/` | algorithms, simulators, Mock LLM, trace format, storage logic | **No DOM or browser globals.** Must import and run in Node. Enforced by `tests/app-structure.test.js`. |
+| `visualizations/` | renderers that draw **one trace step** | Stateless: `(container, step, options) → void`. |
+| `modules/` | UI: router, sidebar, components, Player, lesson renderer, pages | DOM allowed. Build elements with `h()` from `modules/dom.js`; **never `innerHTML`** (enforced by test). |
+| `playground/` | sandboxed runner | Learner code runs only in `<iframe sandbox="allow-scripts">` (never `allow-same-origin`), talks via `postMessage` only. |
+| `exercises/` | exercise definitions and checkers | Pure functions where possible. |
+| `data/` | curriculum, lessons, datasets, embeddings, quizzes, as JS modules | Data only, no DOM. |
+| `scripts/` | offline generators (e.g. embeddings) | Run in Node; output committed; record model and version. |
+| `tests/` | `node --test` suite | No dependencies. |
+
+### Trace + Player (every visualization)
+Simulator in `engine/` → `trace: Step[]` → shared Player (owns the step index; Play, Pause, Next, Prev, Reset, Speed; keys Space, ←, →, R; respects `prefers-reduced-motion`) → stateless renderer.
+```js
+Step = { state, highlights, codeLine, operation, metrics, explanation }
+```
+The final step must equal the simulator's result (tested). Every step has every field (tested).
+
+### Routing
+Hash routes defined in `modules/router.js` `ROUTES`; every route needs a loader in `modules/pages/index.js` (tested). Never use `href="#id"` for in-page jumps. It would be read as a route. Use buttons that call `scrollIntoView` (see `tableOfContents`).
+
+### Storage
+One key `ai-learn:v1`, logic in `engine/store-core.js` (pure, tested), browser wrapper `modules/storage.js`. Bump `CURRENT_VERSION` and add a `MIGRATIONS` step for any shape change. Never store API keys.
+
+## Lesson schema (finalised in Milestone 3)
+Each lesson is one file `data/lessons/<module-number>-<slug>.js` exporting a plain object: `id`, `topic` (1–120, or 0 for orientation), `title`, `track`, `level`, `module`, `prerequisites[]`, `related[]` (cross-track lesson ids), `checked?: { against, version, date, source }` (required for any tool, protocol or standard), and sections **A–L** in order: easyExample, whatIsIt, whyNeeded, predict, underTheHood, visual, code, tradeoffs, mistakes, practice, knowledgeCheck, takeaways. Sections are arrays of typed blocks. Worked numbers reference engine functions so tests can recompute them.
+
+## Content rules
+- Open every lesson with its everyday easy example from the curriculum. Define every term before use; introduce maths in plain words with a tiny worked example the first time it's needed. The learner is an experienced JS developer with no ML background.
+- Simplifications must be accurate and say what they leave out ("In reality…"). Separate principle from a specific product's implementation.
+- Label all non-live output with `dataLabel('simulated' | 'precomputed' | 'illustrative')`.
+- **Never present invented statistics, benchmarks, model names or prices as fact.** Prices in calculators are learner-entered; defaults are labelled illustrative.
+- Fast-changing facts (SDKs, protocols, standards): check official docs first; record version + date in `checked`, shown in the lesson.
+- Python-first tools: official Python example marked "Python — read-only, run locally", plus a JS/TS version where an official one exists. Copy or verify against the docs, never write from memory.
+- The course dataset is the fictional **Acme Cycles**; all names invented.
+- Later lessons are as detailed as the first. If you run out of room, stop at a clean boundary and update `PROGRESS.md`. Never thin out content.
+
+## UI rules
+- Colours: tokens in `styles.css`; track colours via `[data-track]` → `--track`; viz states (selected, relevant, irrelevant, attack, blocked) always paired with a symbol and shown with `vizLegend()`. Every text colour pair passes WCAG AA in both themes (`tests/contrast.test.js`). Add new pairs to that test.
+- Keyboard accessible; visible focus; one `<h1>` per page; focus moves to the `<h1>` on navigation; visualizations get a text description of each step for screen readers.
+
+## Testing rules
+`npm test` (= `node --test tests/`) must pass before any commit. Tests required for: every algorithm vs hand-computed results; every worked example and predict/calculate answer vs the engine; trace shape and final-step equality; Mock LLM determinism and agent termination; exercise solutions pass and fix-the-bug starters fail; quiz questions have exactly one correct answer; lessons validate against the schema; all 120 topics present; tool lessons have `checked`.
+
+## Definition of done (per milestone)
+1. Feature works in the browser (checked in the preview pane): no console errors, back/refresh work, mobile and desktop layouts OK, both themes OK.
+2. `npm test` passes; new logic has tests.
+3. `PROGRESS.md`, `DECISIONS.md`, `CLAUDE.md` (if rules changed) and `data/build-status.js` updated.
+4. Committed (and pushed to `origin main`). Status update sent: Done / Needs your attention / Can wait / Next.
+5. **Milestone 3 is a review gate**: stop and wait for the user's review.

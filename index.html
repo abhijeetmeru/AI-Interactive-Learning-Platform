@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI Engineering — Interactive Learning Platform</title>
+  <meta name="description" content="Learn how LLMs, RAG systems and AI agents work inside, through interactive visualizations, a code playground and exercises.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <script>
+    // Apply the saved theme before first paint to avoid a light/dark flash.
+    // Kept tiny and dependency-free; modules/theme.js takes over afterwards.
+    (function () {
+      var mode = 'system';
+      try {
+        var s = JSON.parse(localStorage.getItem('ai-learn:v1') || 'null');
+        if (s && s.settings && /^(light|dark|system)$/.test(s.settings.theme)) mode = s.settings.theme;
+      } catch (e) {}
+      var dark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <button type="button" class="skip-link" id="skip-link">Skip to main content</button>
+
+  <header class="topbar">
+    <button type="button" class="icon-btn topbar-menu" id="sidebar-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation"></button>
+    <a class="brand" href="#/" aria-label="AI Engineering — dashboard">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span class="brand-text">AI Engineering</span>
+    </a>
+    <div class="topbar-spacer"></div>
+    <button type="button" class="icon-btn" id="aside-toggle" aria-controls="aside" aria-expanded="false" aria-label="Open page panel" hidden></button>
+    <button type="button" class="theme-btn" id="theme-toggle"></button>
+  </header>
+
+  <div class="shell">
+    <div class="drawer sidebar" id="sidebar"></div>
+    <main class="main" id="main" tabindex="-1">
+      <noscript>
+        <p class="noscript">This learning platform needs JavaScript. Please enable it, then reload the page.</p>
+      </noscript>
+    </main>
+    <aside class="drawer aside" id="aside" aria-label="Page panel"></aside>
+  </div>
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="visually-hidden" id="route-announcer" aria-live="polite" aria-atomic="true"></div>
+</body>
+</html>

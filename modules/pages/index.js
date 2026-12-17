@@ -1,0 +1,22 @@
+// Route name → page module loader. Pages are loaded on demand.
+// Each page module exports `render(route)` returning a PageView:
+//   { title: string, main: Node, toc?: {id,title}[], aside?: Node[] }
+
+const comingLater = () => import('./coming-later.js');
+
+export const PAGE_LOADERS = Object.freeze({
+  dashboard: () => import('./dashboard.js'),
+  level: () => import('./level.js'),
+  track: () => import('./track.js'),
+  roadmap: comingLater,
+  'visual-playground': comingLater,
+  'code-playground': comingLater,
+  practice: comingLater,
+  quizzes: comingLater,
+  projects: comingLater,
+  glossary: comingLater,
+  bookmarks: comingLater,
+  progress: comingLater,
+  revision: comingLater,
+  'not-found': () => import('./not-found.js'),
+});
