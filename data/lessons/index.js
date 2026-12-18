@@ -9,6 +9,12 @@ export const LESSON_LOADERS = Object.freeze({
   'self-attention': () => import('./01-self-attention.js'),
   'context-windows': () => import('./01-context-windows.js'),
   'kv-cache': () => import('./01-kv-cache.js'),
+  'temperature-top-p': () => import('./02-temperature-top-p.js'),
+  'system-prompts': () => import('./02-system-prompts.js'),
+  'few-shot-prompting': () => import('./02-few-shot-prompting.js'),
+  'chain-of-thought': () => import('./02-chain-of-thought.js'),
+  'reasoning-models': () => import('./02-reasoning-models.js'),
+  'structured-outputs': () => import('./02-structured-outputs.js'),
   embeddings: () => import('./04-embeddings.js'),
 });
 

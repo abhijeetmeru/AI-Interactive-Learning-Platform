@@ -10,6 +10,7 @@
 
 import { DEFAULT_SCENARIOS } from './scenarios.js';
 import { createRng, hashString } from '../random.js';
+import { emptyFor } from '../json-schema.js';
 
 export const MOCK_MODEL = 'mock-llm-1';
 
@@ -27,12 +28,24 @@ export class MockLLMError extends Error {
 /** Tokens added per message for role markers (illustrative; real chat formats add a few tokens per message). */
 export const PER_MESSAGE_OVERHEAD = 4;
 
+/** Default output budget when a request sets no max_tokens (room for reasoning plus an answer). */
+export const DEFAULT_MAX_TOKENS = 4096;
+
+/** Hidden reasoning tokens per effort level (illustrative). Billed as output tokens. */
+export const REASONING_TOKENS = Object.freeze({ low: 150, medium: 600, high: 1800 });
+
 /** Simulated timing model (illustrative): prefill cost per input token, then a cost per generated token. */
 export const LATENCY_MODEL = Object.freeze({ baseMs: 250, perInputTokenMs: 0.05, perOutputTokenMs: 22, jitter: 0.1 });
 
 const ROLES = new Set(['system', 'user', 'assistant', 'tool']);
 
-function validateRequest({ messages, tools, max_tokens, temperature, top_p }) {
+function validateRequest({ messages, tools, max_tokens, temperature, top_p, response_format, reasoning }) {
+  if (response_format !== undefined) {
+    const t = response_format?.type;
+    if (!['text', 'json_object', 'json_schema'].includes(t)) throw new MockLLMError('invalid_request', '`response_format.type` must be "text", "json_object" or "json_schema"');
+    if (t === 'json_schema' && (!response_format.schema || typeof response_format.schema !== 'object')) throw new MockLLMError('invalid_request', '`response_format.schema` must be a JSON Schema object');
+  }
+  if (reasoning !== undefined && !(reasoning && REASONING_TOKENS[reasoning.effort] !== undefined)) throw new MockLLMError('invalid_request', '`reasoning.effort` must be "low", "medium" or "high"');
   if (!Array.isArray(messages) || messages.length === 0) throw new MockLLMError('invalid_request', '`messages` must be a non-empty array');
   const issuedIds = new Set();
   messages.forEach((m, i) => {
@@ -80,9 +93,9 @@ export function createMockLLM({ countTokens, encode, decode, scenarios = DEFAULT
   }
 
   function run(params) {
-    const req = { tools: [], max_tokens: 512, temperature: 1, top_p: 1, seed: 0, ...params };
+    const req = { tools: [], max_tokens: DEFAULT_MAX_TOKENS, temperature: 1, top_p: 1, seed: 0, ...params };
     validateRequest(req);
-    const { messages, tools, max_tokens, temperature, top_p, seed } = req;
+    const { messages, tools, max_tokens, temperature, top_p, seed, response_format, reasoning } = req;
 
     const inputTokens = countInput(messages, tools);
     if (inputTokens + 1 > contextWindow) {
@@ -103,9 +116,26 @@ export function createMockLLM({ countTokens, encode, decode, scenarios = DEFAULT
       seed,
       hasTool: (name) => tools.some((t) => t.name === name),
       toolCallName: (id) => toolCallNames.get(id) ?? null,
+      responseFormat: response_format?.type ?? 'text',
+      schema: response_format?.schema ?? null,
+      reasoning: reasoning?.effort ?? null,
     };
     const scenario = scenarios.find((s) => s.match(ctx));
-    const reply = scenario.respond(ctx);
+    const reply = { ...scenario.respond(ctx) };
+    // Structured output: scenarios may return `json` (schema-shaped) and `jsonLoose` (what plain JSON mode produces).
+    if (ctx.responseFormat === 'json_schema') {
+      let obj = reply.json;
+      if (obj === undefined) {
+        obj = emptyFor(ctx.schema);
+        const firstString = Object.entries(ctx.schema.properties ?? {}).find(([, v]) => [v.type].flat().includes('string'));
+        if (obj && typeof obj === 'object' && firstString) obj[firstString[0]] = reply.content ?? '';
+      }
+      reply.content = JSON.stringify(obj);
+      reply.tool_calls = [];
+    } else if (ctx.responseFormat === 'json_object') {
+      reply.content = JSON.stringify(reply.jsonLoose ?? reply.json ?? { answer: reply.content });
+      reply.tool_calls = [];
+    }
 
     // Deterministic ids derived from the conversation, not from a counter.
     const convoHash = hashString(JSON.stringify(messages) + JSON.stringify(tools) + seed + temperature + top_p);
@@ -114,7 +144,22 @@ export function createMockLLM({ countTokens, encode, decode, scenarios = DEFAULT
     let content = reply.content ?? null;
     let outPieces = content ? pieces(content) : [];
     let finish = toolCalls.length ? 'tool_calls' : 'stop';
+    let reasoningTokens = ctx.reasoning ? REASONING_TOKENS[ctx.reasoning] : 0;
     let outputTokens = (content ? countTokens(content) : 0) + (toolCalls.length ? countTokens(JSON.stringify(toolCalls.map(({ name, arguments: a }) => ({ name, a })))) : 0);
+    if (reasoningTokens >= max_tokens) {
+      // Hidden reasoning used up the whole output budget: nothing visible is produced.
+      reasoningTokens = max_tokens;
+      content = '';
+      outPieces = [];
+      outputTokens = 0;
+      finish = 'length';
+      toolCalls.length = 0;
+    } else if (reasoningTokens && content && outputTokens > max_tokens - reasoningTokens) {
+      outPieces = outPieces.slice(0, max_tokens - reasoningTokens);
+      content = outPieces.join('');
+      outputTokens = max_tokens - reasoningTokens;
+      finish = 'length';
+    }
     if (content && outputTokens > max_tokens) {
       outPieces = outPieces.slice(0, max_tokens);
       content = outPieces.join('');
@@ -126,7 +171,11 @@ export function createMockLLM({ countTokens, encode, decode, scenarios = DEFAULT
     const rng = createRng(convoHash);
     const jitter = 1 + (rng() * 2 - 1) * LATENCY_MODEL.jitter;
     const ttft = Math.round((LATENCY_MODEL.baseMs + inputTokens * LATENCY_MODEL.perInputTokenMs) * jitter);
-    const total = Math.round(ttft + outputTokens * LATENCY_MODEL.perOutputTokenMs * jitter);
+    // Reasoning happens before the first visible token: it delays the first token and is billed as output.
+    const reasoningMs = Math.round(reasoningTokens * LATENCY_MODEL.perOutputTokenMs * jitter);
+    const visibleTtft = ttft + reasoningMs;
+    const total = Math.round(visibleTtft + outputTokens * LATENCY_MODEL.perOutputTokenMs * jitter);
+    outputTokens += reasoningTokens;
 
     callCounter += 1;
     const response = {
@@ -136,8 +185,9 @@ export function createMockLLM({ countTokens, encode, decode, scenarios = DEFAULT
       content,
       tool_calls: toolCalls,
       finish_reason: finish,
-      usage: { input_tokens: inputTokens, output_tokens: outputTokens, total_tokens: inputTokens + outputTokens },
-      latency: { ttft_ms: ttft, total_ms: total },
+      usage: { input_tokens: inputTokens, output_tokens: outputTokens, total_tokens: inputTokens + outputTokens, ...(reasoningTokens ? { reasoning_tokens: reasoningTokens } : {}) },
+      latency: { ttft_ms: visibleTtft, total_ms: total },
+      ...(reasoningTokens ? { reasoning_summary: reply.reasoningSummary ?? 'The model reasoned privately before answering (no summary for this request).' } : {}),
       scenario: scenario.id,
       simulated: true,
     };
@@ -153,7 +203,8 @@ export function createMockLLM({ countTokens, encode, decode, scenarios = DEFAULT
     },
     /**
      * Send a chat request and get the full response.
-     * @param {{ messages: object[], tools?: object[], max_tokens?: number, temperature?: number, top_p?: number, seed?: number }} params
+     * @param {{ messages: object[], tools?: object[], max_tokens?: number, temperature?: number, top_p?: number, seed?: number,
+     *           response_format?: { type: 'text'|'json_object'|'json_schema', schema?: object }, reasoning?: { effort: 'low'|'medium'|'high' } }} params
      */
     async chat(params) {
       return run(params).response;

@@ -1,6 +1,7 @@
 // All visualizations available in the Visual Playground (and embeddable in lessons).
-// Add one by appending { id, title, description, mount } — mount(container) may be async
-// and should return { destroy } to stop timers when the learner leaves.
+// Add one by appending { id, title, description, mount } — mount(container, options) may be
+// async and should return { destroy } to stop timers when the learner leaves. Lessons can
+// pass options through the viz block, e.g. { type: 'viz', id: 'prompts', options: { preset: 'few-shot' } }.
 
 export const VISUALIZATIONS = Object.freeze([
   {
@@ -32,6 +33,12 @@ export const VISUALIZATIONS = Object.freeze([
     title: 'Next-token sampling',
     description: 'How temperature and top-p turn the model’s scores into one chosen word.',
     mount: async (el) => (await import('../viz/sampling-viz.js')).mountSamplingViz(el),
+  },
+  {
+    id: 'prompts',
+    title: 'Prompt comparison',
+    description: 'System prompts, few-shot examples, chain of thought, reasoning and structured output — A/B against the Mock LLM.',
+    mount: async (el, opts) => (await import('../viz/prompt-compare-viz.js')).mountPromptCompareViz(el, opts),
   },
   {
     id: 'embeddings',

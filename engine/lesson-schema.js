@@ -35,7 +35,7 @@ export const EXERCISE_TYPES = Object.freeze(['predict', 'calculate', 'build', 'f
  *  flow      { steps: {label, detail?}[] }     boxes-and-arrows pipeline diagram
  *  table     { head: string[], rows: string[][], caption? }
  *  code      { code, lang?, caption?, notes?: {line, text}[], readOnly?: string }
- *  viz       { id, caption? }                  an interactive visualization from the registry
+ *  viz       { id, caption?, options? }        an interactive visualization from the registry (options passed to mount)
  *  playground{ examples: {id,title,description,code}[] }
  *  predict   { question, options: {text, correct?, explain}[], checkId? }
  *  vectors   { items: {label, vector: number[]}[], caption? }  small 2D arrow diagram

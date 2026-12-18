@@ -231,7 +231,7 @@ export function renderBlock(b, ctx) {
       return h('p', { class: 'label-line' }, dataLabel(b.kind));
     case 'viz': {
       const host = h('div', { class: 'lesson-viz' }, h('p', { class: 'muted' }, 'Loading visualization…'));
-      ctx.mountViz(b.id, host);
+      ctx.mountViz(b.id, host, b.options);
       return h('figure', { class: 'lesson-viz-fig' }, host, b.caption && h('figcaption', { class: 'field-hint' }, renderInline(b.caption, ctx)));
     }
     case 'playground': {

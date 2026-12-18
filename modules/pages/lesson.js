@@ -93,10 +93,10 @@ export function render(route) {
       runCode,
       onSolved: updateProgress,
       onQuiz: updateProgress,
-      mountViz: (id, el) => {
+      mountViz: (id, el, options) => {
         const v = VISUALIZATIONS.find((x) => x.id === id);
         if (!v) return replaceChildren(el, h('p', { class: 'field-error' }, `Unknown visualization "${id}"`));
-        Promise.resolve(v.mount(el))
+        Promise.resolve(v.mount(el, options ?? {}))
           .then((m) => m && disposers.push(() => m.destroy?.()))
           .catch((err) => replaceChildren(el, h('p', { class: 'field-error' }, `Visualization failed: ${err.message}`)));
       },

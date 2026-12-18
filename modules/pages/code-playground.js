@@ -21,6 +21,7 @@ const API = [
   ['ai.chunk.fixed / sentences / headings', 'chunking'],
   ['ai.metrics.recallAtK, mrr, ndcgAtK …', 'retrieval metrics'],
   ['ai.evaluate(cases, fn)', 'run test cases, get a score'],
+  ['ai.parseAndValidate(text, schema)', 'parse JSON and check it against a schema'],
   ['ai.cost(usage, prices)', 'cost at prices you provide'],
 ];
 

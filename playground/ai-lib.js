@@ -16,6 +16,7 @@ import { createVectorStore } from '../engine/search/vector-store.js';
 import { chunkFixed, chunkSentences, chunkHeadings } from '../engine/chunking.js';
 import { recallAtK, precisionAtK, reciprocalRank, meanReciprocalRank, ndcgAtK } from '../engine/evals/retrieval-metrics.js';
 import { requestCost, ILLUSTRATIVE_PRICES } from '../engine/cost.js';
+import { validateJson, parseAndValidate } from '../engine/json-schema.js';
 
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
@@ -177,6 +178,12 @@ export function createAI() {
       const passed = results.filter((r) => r.pass).length;
       return { passed, total: cases.length, score: cases.length ? passed / cases.length : 0, results };
     },
+
+    // ---------- Structured output ----------
+    /** Validate a value against a JSON Schema (subset). Returns a list of errors; empty means valid. */
+    validateJson,
+    /** JSON.parse + validate: { ok, value?, errors }. */
+    parseAndValidate,
 
     // ---------- Cost ----------
     /**

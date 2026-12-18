@@ -59,3 +59,13 @@ Decisions made during the build, each with a one-line reason. Newest at the bott
 - **Progress data is recorded from now on** (lesson completion, solved exercises, quiz best/last/attempts, recent lessons, active days in local time); the Progress page that shows it comes in Milestone 5.
 - **Python example uses the official sentence-transformers README snippet** (PyPI page, v6.3.0, checked 2026-12-17), because the sbert.net quickstart now shows a different model. `normalize_embeddings` is left out because its wording wasn't confirmed verbatim.
 - **Accuracy fixes found by checking against data**: a draft said similarity "rarely goes below 0" (false: 490 of 2,016 pairs are negative, min −0.20) and that embeddings can't be turned back into text (softened: research shows partial reconstruction of short texts; added a privacy note). Both are now tested or reworded.
+
+## Milestone 4 (2026-12-17 → )
+- **Module 1 engine numbers are hand-checkable**: attention uses hand-made 3-number q/k/v (labelled illustrative, editable); the forward-pass demo uses seeded random weights and says so; parameter counts use the 12·d² rule (matches GPT-2 small's published 124M); KV-cache memory uses a Llama-2-7B-shaped config (32 layers × 32 heads × 128 dims).
+- **The demo conversation lives in `data/demo-chat.js`**, not in the visualization module: lesson data must not import UI code.
+- **Mock LLM prompting behaviour is scripted to show each technique's typical effect** (system-prompt topic rules, few-shot label copying, ₹10 vs ₹5 on the puzzle, JSON mode inventing keys). Lessons say real models are less predictable and must be tested on many examples.
+- **Mock reasoning tokens: low 150 / medium 600 / high 1,800 (illustrative)**, billed as output, added before the first visible token, and counted against max_tokens (an empty answer with finish "length" when the budget is too small: a real pitfall).
+- **Default max_tokens raised from 512 to 4096**: 512 made every medium/high reasoning request empty.
+- **Viz blocks accept `options`** (e.g. `{ preset: 'few-shot' }`), so one visualization serves several lessons with the right starting state.
+- **The `ai` library exposes `validateJson` / `parseAndValidate`** for structured-output exercises.
+- **Reasoning-model lesson names no products**: providers differ in what they reveal (hidden, summary, full) and in fixed sampling settings; the lesson states the general pattern only.

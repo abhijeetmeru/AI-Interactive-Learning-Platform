@@ -41,6 +41,46 @@ function parseToolResult(msg) {
   }
 }
 
+
+// ---------- helpers for prompting scenarios ----------
+const POSITIVE = ['love', 'loved', 'great', 'excellent', 'amazing', 'perfect', 'smooth', 'happy', 'fast', 'comfortable', 'recommend', 'best', 'good', 'brilliant', 'sturdy', 'easy', 'fantastic', 'quick', 'helpful'];
+const NEGATIVE = ['broke', 'broken', 'terrible', 'awful', 'bad', 'slow', 'late', 'disappointed', 'disappointing', 'worst', 'poor', 'hate', 'squeaks', 'squeaky', 'rattles', 'never', 'faulty', 'stopped', 'useless', 'rude', 'wrong'];
+/** Positive minus negative lexicon words (a crude sentiment score). */
+export function sentimentScore(text) {
+  const words = text.toLowerCase().match(/[a-z']+/g) ?? [];
+  return words.filter((w) => POSITIVE.includes(w)).length - words.filter((w) => NEGATIVE.includes(w)).length;
+}
+
+/** Labelled examples ("Review: … / Sentiment: …") found anywhere in the conversation, plus the review to classify. */
+export function parseFewShot(messages) {
+  const examples = [];
+  const all = messages.filter((m) => m.role !== 'tool');
+  for (const m of all) {
+    for (const match of String(m.content ?? '').matchAll(/Review:\s*(.+?)\s*\n\s*(?:Sentiment|Label):\s*(\S.*?)\s*(?:\n|$)/gi)) examples.push({ review: match[1], label: match[2] });
+  }
+  // Example pairs as separate messages: user "Review: …" followed by an assistant reply with the label.
+  for (let i = 0; i < all.length - 1; i++) {
+    const r = String(all[i].content ?? '').match(/^Review:\s*(.+)$/is);
+    if (all[i].role === 'user' && r && all[i + 1].role === 'assistant' && all[i + 1].content && all[i + 1].content.length < 20) examples.push({ review: r[1].trim(), label: all[i + 1].content.trim() });
+  }
+  const last = [...all].reverse().find((m) => m.role === 'user');
+  const reviews = [...String(last?.content ?? '').matchAll(/Review:\s*(.+?)\s*(?:\n\s*(?:Sentiment|Label):\s*(\S.*?))?\s*(?=\nReview:|$)/gis)];
+  const target = reviews.reverse().find((m) => !m[2])?.[1]?.replace(/\n\s*(?:Sentiment|Label):\s*$/i, '').trim() ?? null;
+  return { examples, target };
+}
+
+function money(prefix, n) {
+  return `${prefix}${Number.isInteger(n) ? n : n.toFixed(2)}`;
+}
+
+/** Extract contact details from free text. */
+export function extractContact(text) {
+  const email = text.match(/[\w.+-]+@[\w-]+\.[\w.]+/)?.[0]?.replace(/\.+$/, '') ?? null;
+  const phone = text.match(/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}/)?.[0] ?? null;
+  const name = text.match(/(?:my name is|i am|i'm|this is|name:)\s+([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/i)?.[1] ?? null;
+  return { name, email, phone };
+}
+
 /** The next-word distribution behind "Name a fruit" (illustrative logits, not from a real model). */
 export const FRUIT_LOGITS = Object.freeze({
   tokens: ['apple', 'banana', 'mango', 'orange', 'grapes', 'strawberry', 'pineapple', 'watermelon', 'kiwi', 'dragon fruit'],
@@ -49,6 +89,111 @@ export const FRUIT_LOGITS = Object.freeze({
 
 /** @type {Scenario[]} */
 export const DEFAULT_SCENARIOS = [
+  {
+    id: 'topic-guard',
+    description: 'Follows a system-prompt rule like "Only answer questions about orders": politely refuses anything else.',
+    match: (ctx) => {
+      const rule = ctx.system.match(/only (?:answer|help with|respond to) (?:questions )?(?:about|on|related to) ([^.\n]+)/i);
+      if (!rule || !ctx.lastUser) return false;
+      const keywords = rule[1].toLowerCase().match(/[a-z]{4,}/g) ?? [];
+      const stems = keywords.map((k) => k.replace(/(ies|es|s)$/, ''));
+      return !stems.some((k) => ctx.lastUser.toLowerCase().includes(k));
+    },
+    respond: (ctx) => {
+      const topic = ctx.system.match(/only (?:answer|help with|respond to) (?:questions )?(?:about|on|related to) ([^.\n]+)/i)[1].trim();
+      return { content: `Sorry, I can only help with questions about ${topic}. Is there anything about ${topic} I can help you with?` };
+    },
+  },
+  {
+    id: 'order-help',
+    description: 'A question about an order: asks for the order number (it has no access to order data).',
+    match: (ctx) => /\border\b/i.test(ctx.lastUser) && !/\bcontext\s*:/i.test(ctx.lastUser),
+    respond: (ctx) => {
+      const id = ctx.lastUser.match(/#?\b([A-Z]{1,3}-?\d{3,})\b/)?.[1];
+      return {
+        content: id
+          ? `Thanks! I can't look up order ${id} from here, but you can see its status on the Orders page, or I can pass it to a colleague who can check.`
+          : 'Happy to help with your order! Could you share your order number? It starts with letters followed by digits, for example AC-10234.',
+      };
+    },
+  },
+  {
+    id: 'poem',
+    description: 'Writes a short poem when asked (unless a system rule forbids it — see topic-guard).',
+    match: (ctx) => /\bpoem\b/i.test(ctx.lastUser),
+    respond: (ctx) => {
+      const about = ctx.lastUser.match(/poem (?:about|on) (?:the )?([a-z ]+)/i)?.[1]?.trim() ?? 'cycling';
+      return { content: `A short poem about ${about}:\nWaves of morning, silver bright,\nRolling softly into light;\nEvery tide a patient rhyme,\nKeeping slow and steady time.` };
+    },
+  },
+  {
+    id: 'classify-review',
+    description: 'Classifies a product review. Zero-shot it answers in a chatty sentence; with labelled examples it copies their exact label format.',
+    match: (ctx) => /review:/i.test(ctx.lastUser) || /classify|sentiment/i.test(ctx.lastUser + ctx.system),
+    respond: (ctx) => {
+      const { examples, target } = parseFewShot(ctx.messages);
+      const text = target ?? ctx.lastUser.replace(/^.*?:\s*/s, '');
+      const score = sentimentScore(text);
+      const positive = score > 0;
+      if (examples.length >= 2) {
+        const ranked = [...examples].sort((a, b) => sentimentScore(b.review) - sentimentScore(a.review));
+        const posLabel = ranked[0].label;
+        const negLabel = ranked.at(-1).label;
+        if (posLabel !== negLabel) return { content: positive ? posLabel : negLabel, json: { sentiment: positive ? posLabel : negLabel } };
+      }
+      return {
+        content: positive
+          ? 'This review sounds quite positive overall — the customer seems happy with the product, so I would say the sentiment is positive.'
+          : 'This review comes across as negative: the customer describes a problem and sounds unhappy, so the sentiment is mostly negative.',
+        json: { sentiment: positive ? 'positive' : 'negative' },
+      };
+    },
+  },
+  {
+    id: 'cot-puzzle',
+    description: '"A notebook and a pen cost ₹110; the notebook costs ₹100 more than the pen." Answers the tempting ₹10 directly, but ₹5 when asked to think step by step or with reasoning enabled.',
+    match: (ctx) => /\bcost[s]?\b[^.]*?\d/i.test(ctx.lastUser) && /\d+(?:\.\d+)?\s*more than/i.test(ctx.lastUser),
+    respond: (ctx) => {
+      const text = ctx.lastUser;
+      const items = text.match(/(?:A|An)\s+(\w+)\s+and\s+(?:a|an)\s+(\w+)\s+cost/i) ?? [null, 'first item', 'second item'];
+      const totalM = text.match(/cost[s]?\s*(₹|Rs\.?\s?|\$)?\s*(\d+(?:\.\d+)?)/i);
+      const diffM = text.match(/(₹|Rs\.?\s?|\$)?\s*(\d+(?:\.\d+)?)\s*more than/i);
+      const cur = totalM?.[1] ?? diffM?.[1] ?? '';
+      const T = Number(totalM?.[2]);
+      const D = Number(diffM?.[2]);
+      const cheap = items[2];
+      const dear = items[1];
+      const stepByStep = /step by step|think (?:it )?through|show your (?:work|reasoning)|reason carefully/i.test(ctx.system + ' ' + text);
+      const right = (T - D) / 2;
+      if (ctx.reasoning) {
+        return {
+          content: `The ${cheap} costs ${money(cur, right)}.`,
+          reasoningSummary: `Let the ${cheap} be x, so the ${dear} is x + ${D}; x + (x + ${D}) = ${T} gives x = ${right}. Checked: ${money(cur, right + D)} + ${money(cur, right)} = ${money(cur, T)}.`,
+        };
+      }
+      if (stepByStep) {
+        return {
+          content: `Let's work it out step by step.\n1. Let the ${cheap} cost x. Then the ${dear} costs x + ${D}.\n2. Together: x + (x + ${D}) = ${T}, so 2x = ${T - D}.\n3. x = ${right}.\n4. Check: ${money(cur, right + D)} + ${money(cur, right)} = ${money(cur, T)} ✓\nThe ${cheap} costs ${money(cur, right)}.`,
+        };
+      }
+      return { content: `The ${cheap} costs ${money(cur, T - D)}.` };
+    },
+  },
+  {
+    id: 'extract-contact',
+    description: 'Extracts name, email and phone from text. Prose by default; strict JSON with a json_schema response format; inconsistent keys with plain JSON mode.',
+    match: (ctx) => /[\w.+-]+@[\w-]+\.[\w.]+/.test(ctx.lastUser) && /extract|contact|details|json/i.test(ctx.lastUser + ctx.system),
+    respond: (ctx) => {
+      const c = extractContact(ctx.lastUser);
+      const props = Object.keys(ctx.schema?.properties ?? { name: 1, email: 1, phone: 1 });
+      const pick = (key) => (/name/i.test(key) ? c.name : /mail/i.test(key) ? c.email : /phone|mobile|number/i.test(key) ? c.phone : null);
+      return {
+        content: `Sure! The customer's name is ${c.name ?? 'not given'}, their email is ${c.email ?? 'not given'}${c.phone ? ` and their phone number is ${c.phone}` : ''}.`,
+        json: Object.fromEntries(props.map((k) => [k, pick(k)])),
+        jsonLoose: { full_name: c.name, 'e-mail': c.email, contact_number: c.phone ?? 'N/A' },
+      };
+    },
+  },
   {
     id: 'weather',
     description: 'Asks for the weather in a city. Calls get_weather if offered, then answers from its result.',

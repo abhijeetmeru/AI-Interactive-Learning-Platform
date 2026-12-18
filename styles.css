@@ -1271,3 +1271,26 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .kv-tok.is-current { outline: 2px solid var(--viz-selected); font-weight: 700; }
 .kv-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 0; margin: 6px 0 0; font-size: 0.84rem; }
 @media (max-width: 640px) { .kv-row { grid-template-columns: 1fr; gap: 4px; } }
+
+/* ---------- Prompt comparison ---------- */
+.pc-grid { display: grid; gap: 12px; }
+@container (max-width: 720px) { .pc-grid { grid-template-columns: 1fr !important; } }
+.pc-col { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); display: grid; gap: 8px; align-content: start; }
+.pc-col.is-current { outline: 2px solid var(--viz-selected); }
+.pc-col.is-pass { border-top: 4px solid var(--viz-relevant); }
+.pc-col.is-fail { border-top: 4px solid var(--viz-attack); }
+.pc-title { font-size: 0.92rem; }
+.pc-options { margin: 0; font-size: 0.78rem; font-family: var(--font-mono); color: var(--accent); }
+.pc-messages { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.pc-msg, .pc-answer { display: grid; gap: 2px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--surface); border-left: 3px solid var(--border-strong); font-size: 0.82rem; }
+.pc-system { border-left-color: var(--track-llm); }
+.pc-user { border-left-color: var(--track-rag); }
+.pc-answer { border-left-color: var(--track-agents); }
+.pc-role { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.pc-text { white-space: pre-wrap; word-break: break-word; }
+.pc-answer-text { margin: 0; white-space: pre-wrap; word-break: break-word; font-family: var(--font-mono); font-size: 0.8rem; }
+.pc-reasoning { margin: 0; font-size: 0.8rem; color: var(--text-muted); font-style: italic; }
+.pc-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; margin: 0; font-size: 0.78rem; }
+.pc-metrics dt { color: var(--text-muted); font-size: 0.7rem; }
+.pc-metrics dd { margin: 0; font-family: var(--font-mono); font-weight: 600; }
+.pc-col .fb-correct, .pc-col .fb-wrong { font-size: 0.85rem; }
