@@ -41,6 +41,24 @@ export const VISUALIZATIONS = Object.freeze([
     mount: async (el, opts) => (await import('../viz/prompt-compare-viz.js')).mountPromptCompareViz(el, opts),
   },
   {
+    id: 'costs',
+    title: 'Cost & caching',
+    description: 'What a request costs (with your prices), scaled to a month — and how prompt caching changes it.',
+    mount: async (el, opts) => (await import('../viz/costs-viz.js')).mountCostsViz(el, opts),
+  },
+  {
+    id: 'vision',
+    title: 'Image input',
+    description: 'A photo of a bill plus a question: resizing, tiles, image tokens and the answer.',
+    mount: async (el) => (await import('../viz/vision-viz.js')).mountVisionViz(el),
+  },
+  {
+    id: 'model-choice',
+    title: 'Open vs closed',
+    description: 'Rate your requirements and see which way they lean: open-weight or API-only models.',
+    mount: async (el) => (await import('../viz/model-choice-viz.js')).mountModelChoiceViz(el),
+  },
+  {
     id: 'embeddings',
     title: 'Embedding space',
     description: 'Meaning as position: find the passages closest to your question.',

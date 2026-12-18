@@ -11,6 +11,20 @@
 import { DEFAULT_SCENARIOS } from './scenarios.js';
 import { createRng, hashString } from '../random.js';
 import { emptyFor } from '../json-schema.js';
+import { imageTokens } from '../multimodal.js';
+
+/**
+ * Text of a message's content. Content is a string, or (for multimodal input) an array of parts:
+ * { type: 'text', text } and { type: 'image', image_id, width, height }.
+ */
+export function textOf(content) {
+  if (typeof content === 'string') return content;
+  if (Array.isArray(content)) return content.filter((p) => p?.type === 'text').map((p) => p.text).join('\n');
+  return '';
+}
+
+/** Image parts of a message's content. */
+export const imagesOf = (content) => (Array.isArray(content) ? content.filter((p) => p?.type === 'image') : []);
 
 export const MOCK_MODEL = 'mock-llm-1';
 
@@ -57,7 +71,16 @@ function validateRequest({ messages, tools, max_tokens, temperature, top_p, resp
       if (!issuedIds.has(m.tool_call_id))
         throw new MockLLMError('invalid_request', `messages[${i}].tool_call_id "${m.tool_call_id}" does not match any earlier assistant tool call`);
     }
-    if (m.role !== 'assistant' && typeof m.content !== 'string') throw new MockLLMError('invalid_request', `messages[${i}].content must be a string`);
+    if (m.role !== 'assistant') {
+      if (Array.isArray(m.content)) {
+        if (m.role !== 'user') throw new MockLLMError('invalid_request', `messages[${i}]: only user messages may contain images`);
+        m.content.forEach((p, k) => {
+          if (p?.type === 'text' && typeof p.text === 'string') return;
+          if (p?.type === 'image' && typeof p.image_id === 'string' && p.width > 0 && p.height > 0) return;
+          throw new MockLLMError('invalid_request', `messages[${i}].content[${k}] must be { type: "text", text } or { type: "image", image_id, width, height }`);
+        });
+      } else if (typeof m.content !== 'string') throw new MockLLMError('invalid_request', `messages[${i}].content must be a string or an array of parts`);
+    }
   });
   if (!Array.isArray(tools)) throw new MockLLMError('invalid_request', '`tools` must be an array');
   for (const t of tools) if (!t || typeof t.name !== 'string') throw new MockLLMError('invalid_request', 'every tool needs a string `name`');
@@ -79,7 +102,8 @@ export function createMockLLM({ countTokens, encode, decode, scenarios = DEFAULT
   function countInput(messages, tools) {
     let n = 0;
     for (const m of messages) {
-      n += PER_MESSAGE_OVERHEAD + countTokens(m.content ?? '');
+      n += PER_MESSAGE_OVERHEAD + countTokens(textOf(m.content ?? ''));
+      for (const img of imagesOf(m.content)) n += imageTokens(img).tokens;
       if (m.tool_calls) n += countTokens(JSON.stringify(m.tool_calls));
     }
     if (tools.length) n += countTokens(JSON.stringify(tools));
@@ -107,8 +131,9 @@ export function createMockLLM({ countTokens, encode, decode, scenarios = DEFAULT
     for (const m of messages) if (m.role === 'assistant' && m.tool_calls) for (const c of m.tool_calls) toolCallNames.set(c.id, c.name);
     const ctx = {
       messages,
-      system: messages.filter((m) => m.role === 'system').map((m) => m.content).join('\n'),
-      lastUser: lastUserIndex >= 0 ? messages[lastUserIndex].content : '',
+      system: messages.filter((m) => m.role === 'system').map((m) => textOf(m.content)).join('\n'),
+      lastUser: lastUserIndex >= 0 ? textOf(messages[lastUserIndex].content) : '',
+      images: lastUserIndex >= 0 ? imagesOf(messages[lastUserIndex].content) : [],
       toolResults: messages.slice(lastUserIndex + 1).filter((m) => m.role === 'tool'),
       tools,
       temperature,

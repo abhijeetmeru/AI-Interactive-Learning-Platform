@@ -15,6 +15,11 @@ export const LESSON_LOADERS = Object.freeze({
   'chain-of-thought': () => import('./02-chain-of-thought.js'),
   'reasoning-models': () => import('./02-reasoning-models.js'),
   'structured-outputs': () => import('./02-structured-outputs.js'),
+  'prompt-caching': () => import('./03-prompt-caching.js'),
+  'token-pricing': () => import('./03-token-pricing.js'),
+  hallucinations: () => import('./03-hallucinations.js'),
+  'multimodal-inputs': () => import('./03-multimodal-inputs.js'),
+  'open-vs-closed-models': () => import('./03-open-vs-closed-models.js'),
   embeddings: () => import('./04-embeddings.js'),
 });
 

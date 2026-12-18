@@ -4,6 +4,7 @@
 // Add a scenario by appending an object here (see README: "Add a Mock LLM scenario").
 
 import { sampleNext } from '../sampling.js';
+import { SAMPLE_BILL, billTotals } from '../multimodal.js';
 
 /**
  * @typedef {object} ScenarioContext
@@ -89,6 +90,42 @@ export const FRUIT_LOGITS = Object.freeze({
 
 /** @type {Scenario[]} */
 export const DEFAULT_SCENARIOS = [
+  {
+    id: 'bill-total',
+    description: 'Reads the course\u2019s sample bill photo (simulated vision) and answers questions about its total. Without an image, asks for one.',
+    match: (ctx) => ctx.images.length > 0 || (/\b(bill|receipt)\b/i.test(ctx.lastUser) && /\b(total|tax|gst|amount)\b/i.test(ctx.lastUser)),
+    respond: (ctx) => {
+      const img = ctx.images.find((i) => i.image_id === SAMPLE_BILL.id);
+      if (!img) {
+        return { content: ctx.images.length ? 'I can see an image, but I can\u2019t read a bill in it. Could you send a clearer photo of the bill?' : 'I can\u2019t see a bill — please attach a photo of it and I\u2019ll work out the total.' };
+      }
+      const t = billTotals(SAMPLE_BILL);
+      const smallImage = Math.max(img.width, img.height) < 600;
+      if (smallImage) return { content: 'The photo is too small to read the amounts reliably. Could you send a larger image?' };
+      if (/\btax|gst\b/i.test(ctx.lastUser) && !/total/i.test(ctx.lastUser)) return { content: `The bill shows GST of ₹${t.tax} (${Math.round(SAMPLE_BILL.taxRate * 100)}% of the ₹${t.subtotal} subtotal).` };
+      return { content: `The total including tax is ₹${t.total}: items ₹${t.subtotal} + GST ${Math.round(SAMPLE_BILL.taxRate * 100)}% ₹${t.tax}.`, json: { subtotal: t.subtotal, tax: t.tax, total: t.total } };
+    },
+  },
+  {
+    id: 'citation-request',
+    description: 'Asked for a book or source, it invents a convincing one — unless told to admit uncertainty.',
+    match: (ctx) => /\b(book|source|reference|paper|citation)s?\b/i.test(ctx.lastUser) && /\b(cite|recommend|which|name|give me|suggest)\b/i.test(ctx.lastUser) && !/\bcontext\s*:/i.test(ctx.lastUser),
+    respond: (ctx) => {
+      if (/don.?t know|not sure|never invent|do not invent|only cite|unsure/i.test(ctx.system + ' ' + ctx.lastUser)) {
+        return { content: 'I\u2019m not certain of a specific book I can verify, so I won\u2019t name one. A library catalogue search for "history of the bicycle in India" would find real titles you can check.' };
+      }
+      return { content: 'A good source is "Spokes of Progress: How the Bicycle Changed India" by Dr. Meera Kulkarni (Kestrel Press, 2014), especially chapter 4 on post-independence cycle manufacturing.' };
+    },
+  },
+  {
+    id: 'unknown-product',
+    description: 'Asked about the Acme Kids 16 (not in the course documents), it states a made-up warranty — unless told to answer only from provided information.',
+    match: (ctx) => /\bacme kids\b|\bkids 16\b/i.test(ctx.lastUser) && !/\bcontext\s*:/i.test(ctx.lastUser),
+    respond: (ctx) =>
+      /only (?:from|use|answer from|based on)|provided (?:context|information|documents)|say (?:you )?(?:don.?t|do not) know/i.test(ctx.system)
+        ? { content: 'I don\u2019t have information about the Acme Kids 16 in the documents I was given, so I can\u2019t say what its warranty is. Our support team can confirm it.' }
+        : { content: 'The Acme Kids 16 comes with a 3-year warranty on the frame and 1 year on all other parts.' },
+  },
   {
     id: 'topic-guard',
     description: 'Follows a system-prompt rule like "Only answer questions about orders": politely refuses anything else.',
@@ -258,7 +295,7 @@ export const DEFAULT_SCENARIOS = [
       const qWords = new Set(contentWords(question));
       let best = null;
       for (const p of passages) {
-        for (const sentence of p.text.split(/(?<=[.!?])\s+/)) {
+        for (const sentence of p.text.split(/(?<=[.!?])\s+/).filter((x) => !x.trim().endsWith('?'))) {
           const overlap = contentWords(sentence).filter((w) => qWords.has(w)).length;
           if (overlap > 0 && (!best || overlap > best.overlap)) best = { overlap, sentence, id: p.id };
         }

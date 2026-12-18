@@ -69,3 +69,10 @@ Decisions made during the build, each with a one-line reason. Newest at the bott
 - **Viz blocks accept `options`** (e.g. `{ preset: 'few-shot' }`), so one visualization serves several lessons with the right starting state.
 - **The `ai` library exposes `validateJson` / `parseAndValidate`** for structured-output exercises.
 - **Reasoning-model lesson names no products**: providers differ in what they reveal (hidden, summary, full) and in fixed sampling settings; the lesson states the general pattern only.
+- **Image-token formula uses made-up round numbers** (fit 2,000 px, 500-px tiles, 200 tokens/tile + 50). A first draft used numbers matching one provider's published formula; labelling a real formula "illustrative" would blur fact and example, so it was replaced.
+- **The Mock LLM "reads" one known bill** (`SAMPLE_BILL`, simulated OCR) and asks for a clearer photo below 600 px; lessons say clearly that it cannot see images and teach "extract as JSON, verify arithmetic in code".
+- **Hallucination demos are deliberately invented** (a non-existent book from a fictional publisher; a warranty for the "Acme Kids 16", which no course document covers — tested). The lesson labels them as invented.
+- **The grounded variant of the hallucination comparison quotes a faithful but off-topic sentence**; the lesson uses this to separate faithfulness from answer relevance rather than hiding it.
+- **Grounded-answer scenario skips question sentences** (e.g. FAQ headings) when picking what to quote.
+- **Open vs closed is a transparent tally, not a recommendation engine**; it names no models and says capability rankings change fast and must be tested on your own tasks.
+- **Prompt-cache simulation**: refresh-on-use lifetime, optional write surcharge, discounted cached reads, simulated prefill time; all prices learner-entered (defaults illustrative).

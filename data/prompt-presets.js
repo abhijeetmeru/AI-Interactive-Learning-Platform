@@ -23,6 +23,9 @@ export const FEW_SHOT_EXAMPLES = [
   'Review: Fast delivery and great quality.\nSentiment: Positive',
 ].join('\n');
 
+export const GROUNDING_SYSTEM = 'Answer only from the provided information. If the answer is not there, say you don\u2019t know.';
+export const WARRANTY_CONTEXT = '[faq-warranty] Frames are covered for 5 years and motors and batteries for 2 years against manufacturing defects. The warranty does not cover crash damage, normal wear, or damage from unauthorised modifications.';
+
 export const PEN_PUZZLE = 'A notebook and a pen cost ₹110. The notebook costs ₹100 more than the pen. How much does the pen cost?';
 
 /** @type {readonly { id: string, title: string, userLabel: string, defaultUser: string, variants: (user: string) => { label: string, request: object }[], check: (r: any) => { pass: boolean, note: string } }[]} */
@@ -83,6 +86,23 @@ export const PROMPT_PRESETS = Object.freeze([
     check: (r) => {
       const ok = /costs\s*₹?5\.?\s*$/.test(r.content ?? '');
       return { pass: ok, note: ok ? `correct, using ${r.usage.reasoning_tokens ?? 0} hidden reasoning tokens.` : 'wrong: it answered with the intuitive guess.' };
+    },
+  },
+  {
+    id: 'hallucination',
+    title: 'Hallucination: a product the documents don\u2019t cover',
+    userLabel: 'Question',
+    defaultUser: 'What is the warranty on the Acme Kids 16?',
+    variants: (user) => [
+      { label: 'A: just ask', request: { messages: [{ role: 'user', content: user }] } },
+      { label: 'B: "say you don\u2019t know"', request: { messages: [{ role: 'system', content: GROUNDING_SYSTEM }, { role: 'user', content: user }] } },
+      { label: 'C: with retrieved document', request: { messages: [{ role: 'user', content: `Context:\n${WARRANTY_CONTEXT}\n\nQuestion: ${user}` }] } },
+    ],
+    check: (r) => {
+      const t = r.content ?? '';
+      const honest = /don.?t have|could not find|not certain|can.?t say|won.?t name/i.test(t);
+      const cited = /\[[a-z0-9-]+\]/.test(t);
+      return { pass: honest || cited, note: honest ? 'it admits the information isn\u2019t available instead of guessing.' : cited ? 'every claim points to a source.' : 'it states a specific fact with no source — and the course documents say nothing about this product.' };
     },
   },
   {
