@@ -33,6 +33,7 @@ export const LESSON_LOADERS = Object.freeze({
   'cosine-similarity': () => import('./04-cosine-similarity.js'),
   'chunking-strategies': () => import('./04-chunking-strategies.js'),
   'vector-databases': () => import('./04-vector-databases.js'),
+  pgvector: () => import('./07-pgvector.js'),
 });
 
 /** @param {string} id */
