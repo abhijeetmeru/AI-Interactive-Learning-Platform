@@ -94,4 +94,34 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'Cut a document by fixed size, sentences or headings, and see the overlaps.',
     mount: async (el) => (await import('../viz/chunking-viz.js')).mountChunkingViz(el),
   },
+  {
+    id: 'bm25',
+    title: 'BM25 keyword search',
+    description: 'See how rare words dominate keyword scores, and why "earn" cannot find "salary".',
+    mount: async (el) => (await import('../viz/retrieval-viz.js')).mountBM25Viz(el),
+  },
+  {
+    id: 'hnsw',
+    title: 'HNSW index',
+    description: 'Walk down a layered graph to find nearest neighbours without comparing everything.',
+    mount: async (el) => (await import('../viz/retrieval-viz.js')).mountHNSWViz(el),
+  },
+  {
+    id: 'filter-modes',
+    title: 'Filter before or after ranking',
+    description: 'Post-filtering can return too few results; pre-filtering narrows the pool first.',
+    mount: async (el) => (await import('../viz/retrieval-viz.js')).mountFilterViz(el),
+  },
+  {
+    id: 'hybrid',
+    title: 'Hybrid search',
+    description: 'Merge keyword and vector rankings with Reciprocal Rank Fusion.',
+    mount: async (el) => (await import('../viz/retrieval-viz.js')).mountHybridViz(el),
+  },
+  {
+    id: 'rerank',
+    title: 'Reranking',
+    description: 'Retrieve many candidates quickly, then reorder a short list carefully (simulated scorer).',
+    mount: async (el) => (await import('../viz/retrieval-viz.js')).mountRerankViz(el),
+  },
 ]);

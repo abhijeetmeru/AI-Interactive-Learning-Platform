@@ -11,7 +11,13 @@ import { createEmbeddingStore } from '../engine/embeddings/store.js';
 import { EMBEDDINGS_META, EMBEDDING_ITEMS, EMBEDDING_SCALES, EMBEDDING_VECTORS_B64 } from '../data/embeddings/acme-embeddings.js';
 import { allPassages, documentAsText, ACME_DOCUMENTS } from '../data/acme/corpus.js';
 import { cosineSimilarity, dot, norm, normalize } from '../engine/math/vector.js';
-import { createBM25 } from '../engine/search/bm25.js';
+import { createBM25, tokenizeForSearch, tokenizeNoStopwords } from '../engine/search/bm25.js';
+import { buildHNSW, exactTopK, measureHNSW } from '../engine/search/hnsw.js';
+import { clusteredVectors, clusteredQueries } from '../engine/search/synthetic.js';
+import { reciprocalRankFusion, weightedFusion } from '../engine/search/fusion.js';
+import { postFilterSearch, preFilterSearch } from '../engine/search/filtering.js';
+import { standInRerank } from '../engine/search/rerank.js';
+import { JUDGMENTS } from '../data/acme/judgments.js';
 import { createVectorStore } from '../engine/search/vector-store.js';
 import { chunkFixed, chunkSentences, chunkHeadings } from '../engine/chunking.js';
 import { recallAtK, precisionAtK, reciprocalRank, meanReciprocalRank, ndcgAtK } from '../engine/evals/retrieval-metrics.js';
@@ -149,7 +155,27 @@ export function createAI() {
 
     // ---------- Search ----------
     /** BM25 keyword index over `docs` ({ id, text }[]); defaults to the Acme passages. */
-    bm25: (docs = passages) => createBM25(docs),
+    bm25: (docs = passages, opts) => createBM25(docs, opts),
+    /** Search words (not model tokens): lower-case words; `searchWordsNoStopwords` also drops common words such as "the" and "how". */
+    searchWords: tokenizeForSearch,
+    searchWordsNoStopwords: tokenizeNoStopwords,
+    /** Merge ranked lists by position: reciprocalRankFusion([{ name, ids }, …]). */
+    reciprocalRankFusion,
+    weightedFusion,
+    /** HNSW index: buildHNSW(items, { M, efConstruction, seed }).search(vector, { k, ef, accept }). */
+    buildHNSW,
+    exactTopK,
+    measureHNSW,
+    /** Seeded, made-up clustered vectors for measuring indexes (illustrative data). */
+    clusteredVectors,
+    clusteredQueries,
+    /** The two ways of combining a metadata filter with similarity search. */
+    postFilterSearch,
+    preFilterSearch,
+    /** SIMULATED reranker (a stand-in for a real cross-encoder, which cannot run offline). */
+    simulatedRerank: standInRerank,
+    /** Hand-written relevance judgments for the ten example Acme questions. */
+    judgments: JUDGMENTS,
     createVectorStore,
 
     // ---------- Chunking ----------

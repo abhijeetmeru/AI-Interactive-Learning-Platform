@@ -13,6 +13,16 @@ export function tokenizeForSearch(text) {
   return String(text).toLowerCase().match(/[a-z0-9]+/g) ?? [];
 }
 
+/** Very common English words that say little about a topic. Removing them keeps BM25 from matching on "the", "can" and "how". */
+export const STOPWORDS = Object.freeze(
+  new Set('a an and are as at be but by can do does for from get go had has have how i if in is it its me my not of on one or so that the their there this to was we what when where which who will with you your'.split(' ')),
+);
+
+/** Like tokenizeForSearch, but without stopwords (keeps codes, numbers and rare words). */
+export function tokenizeNoStopwords(text) {
+  return tokenizeForSearch(text).filter((w) => !STOPWORDS.has(w));
+}
+
 /**
  * @param {{ id: string, text: string }[]} docs
  * @param {{ k1?: number, b?: number, tokenize?: (s: string) => string[] }} [opts]
