@@ -2,7 +2,7 @@
 // LocalStorage go through here so that a missing, full, blocked or corrupted
 // store never breaks the app.
 
-import { STORAGE_KEY, parseStored, serializeState } from '../engine/store-core.js';
+import { STORAGE_KEY, parseStored, serializeState, createDefaultState } from '../engine/store-core.js';
 
 /** @type {Storage | null} */
 let backend = null;
@@ -64,6 +64,19 @@ export function update(mutate) {
     }
   }
   for (const fn of listeners) fn(state);
+}
+
+/** Replace everything (import or reset). `next` must already be a valid, normalised state. */
+export function replaceState(next) {
+  update((draft) => {
+    for (const k of Object.keys(draft)) delete draft[k];
+    Object.assign(draft, structuredClone(next));
+  });
+}
+
+/** Forget all progress, bookmarks and saved code (keeps nothing). */
+export function resetState() {
+  replaceState(createDefaultState());
 }
 
 /** @param {(state: any) => void} fn @returns {() => void} unsubscribe */

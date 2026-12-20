@@ -17,8 +17,17 @@ function touchActivity(s) {
 export function recordVisit(lessonId) {
   update((s) => {
     s.recent = [lessonId, ...s.recent.filter((x) => x !== lessonId)].slice(0, 10);
+    touchActivity(s); // reading a lesson is learning: it keeps the streak alive
   });
 }
+
+export function toggleBookmark(lessonId) {
+  update((s) => {
+    s.bookmarks = s.bookmarks.includes(lessonId) ? s.bookmarks.filter((x) => x !== lessonId) : [lessonId, ...s.bookmarks];
+  });
+}
+
+export const isBookmarked = (id) => getState().bookmarks.includes(id);
 
 export function setLessonComplete(lessonId, done) {
   update((s) => {
@@ -41,6 +50,7 @@ export function recordExerciseSolved(exerciseId, lessonId) {
 export function recordQuiz(lessonId, score, total) {
   update((s) => {
     const prev = s.progress.quizzes[lessonId];
+    touchActivity(s);
     s.progress.quizzes[lessonId] = {
       last: score,
       best: Math.max(score, prev?.best ?? 0),

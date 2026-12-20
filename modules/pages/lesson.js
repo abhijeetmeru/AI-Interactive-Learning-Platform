@@ -17,7 +17,7 @@ import { getEntry, ALL_ENTRIES } from '../../data/curriculum.js';
 import { getLevel } from '../../data/levels.js';
 import { getTrack } from '../../data/tracks.js';
 import { isBuilt, loadLesson } from '../../data/lessons/index.js';
-import { recordVisit, setLessonComplete, isLessonComplete, isExerciseSolved, quizResult } from '../progress.js';
+import { recordVisit, setLessonComplete, isLessonComplete, isExerciseSolved, quizResult, toggleBookmark, isBookmarked } from '../progress.js';
 import { render as renderNotFound } from './not-found.js';
 
 function moduleTitle(entry) {
@@ -125,6 +125,18 @@ export function render(route) {
     });
     syncComplete();
 
+    const bookmarkBtn = h('button', { type: 'button', class: 'btn btn-secondary' });
+    const syncBookmark = () => {
+      const on = isBookmarked(lesson.id);
+      replaceChildren(bookmarkBtn, icon('bookmark', { size: 16 }), on ? 'Bookmarked — remove' : 'Bookmark this lesson');
+      bookmarkBtn.setAttribute('aria-pressed', String(on));
+    };
+    bookmarkBtn.addEventListener('click', () => {
+      toggleBookmark(lesson.id);
+      syncBookmark();
+    });
+    syncBookmark();
+
     const idx = ALL_ENTRIES.findIndex((e) => e.id === lesson.id);
     const prev = ALL_ENTRIES[idx - 1];
     const next = ALL_ENTRIES[idx + 1];
@@ -144,6 +156,7 @@ export function render(route) {
         lead: lesson.summary,
         badges: [trackBadge(lesson.track), badge(level.name, { iconName: 'bars' }), badge(`~${lesson.minutes} min`, { iconName: 'clock' })],
       }),
+      h('div', { class: 'lesson-actions' }, bookmarkBtn),
       lesson.checked?.length &&
         h(
           'p',

@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-20 (Milestone 4 complete — Beginner level, Prompt Workbench project, Practice / Quizzes / Projects pages)_
+_Last updated: 2026-12-20 (Milestone 5 complete — Progress page, skills map, streak, Bookmarks, export/import/reset)_
 
 ## Done
 ### Milestone 1: Foundation ✅
@@ -52,6 +52,16 @@ Review of Milestone 3: approved with no changes.
 - ✅ **Projects page**: the built Beginner project with checkpoint progress; Intermediate (M6) and Advanced (M7) shown honestly as coming later.
 
 **Totals at the end of Milestone 4:** 30 lessons (orientation + 29 of the 120 topics), 181 lesson exercises + 4 challenges + 5 project checkpoints, 30 quizzes, 391 tests.
+
+## Done — Milestone 5 (Progress tracking)
+- ✅ **Progress page** (`#/progress`): topics, exercises, quizzes and streak at a glance; completion bars by level, module and track (unbuilt topics count in the totals, so the bars never overstate); a "where to go next" pair of links; a **skills map** of the six tracks.
+- ✅ **Skills-map scoring** (documented on the page): a lesson scores 40% completed + 30% exercises solved + 30% best quiz result. Track *progress* = sum of lesson scores ÷ all topics in the track; *mastery* = average score of the lessons that exist. Labels: Not started / Getting started / Developing / Solid / Strong.
+- ✅ **Streaks**: a study day is any day a lesson was opened, completed, an exercise was solved, a quiz taken or a project finished. The streak survives until the end of the next day (studied yesterday = still alive). Local calendar dates, no time-zone or daylight-saving drift.
+- ✅ **Export / import / reset**: JSON export (format `ai-learn-export`); import validates, migrates and sanitises, shows what the file contains versus what you have, and asks before replacing; reset shows exactly what will be deleted and asks first. Theme is kept on import and reset. Exports never contain keys (none are ever stored).
+- ✅ **Bookmarks** (`#/bookmarks`): bookmark button on every lesson, list page, remove, included in exports.
+- ✅ **Dashboard "Continue" panel**: appears once you have studied; resumes the most recent unfinished lesson or suggests the next one.
+- New pure modules with tests: `engine/progress-stats.js`, `engine/progress-io.js` (15 tests, hand-computed). Browser-verified: bookmark → complete → dashboard panel → progress numbers → export content → cancel / reset / import round-trip → bad file rejected → mobile dark layout, no console errors.
+- **Totals:** 406 tests.
 
 ## Blocked / waiting
 - Nothing.

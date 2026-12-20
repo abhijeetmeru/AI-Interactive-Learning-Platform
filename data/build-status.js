@@ -2,7 +2,7 @@
 // render an honest "Coming later" panel from this table instead of a
 // placeholder. Update `CURRENT_MILESTONE` when a milestone is completed.
 
-export const CURRENT_MILESTONE = 4;
+export const CURRENT_MILESTONE = 5;
 
 export const MILESTONES = Object.freeze([
   { number: 1, title: 'Foundation' },
@@ -24,16 +24,6 @@ export const PLANNED_SECTIONS = Object.freeze({
     milestone: 8,
     summary: 'Every term in the course with its easy example, a one-line definition and a link to its lesson.',
     items: ['Search and filter by track', 'Hover definitions inside lessons'],
-  },
-  bookmarks: {
-    milestone: 5,
-    summary: 'Lessons you bookmark, ready to revisit.',
-    items: ['Bookmark from any lesson', 'Saved in your browser only'],
-  },
-  progress: {
-    milestone: 5,
-    summary: 'Your completion by level, module and track, a skills map, and your learning streak.',
-    items: ['Skills map across the six tracks', 'Export, import and reset progress'],
   },
   revision: {
     milestone: 8,

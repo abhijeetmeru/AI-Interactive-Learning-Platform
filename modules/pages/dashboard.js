@@ -16,6 +16,36 @@ import {
 import { LEVELS, countTopics } from '../../data/levels.js';
 import { TRACKS } from '../../data/tracks.js';
 import { CURRENT_MILESTONE, MILESTONES } from '../../data/build-status.js';
+import { ALL_ENTRIES } from '../../data/curriculum.js';
+import { LESSON_LOADERS } from '../../data/lessons/index.js';
+import { getState } from '../storage.js';
+import { isLessonComplete, localDate } from '../progress.js';
+import { suggest, streaks } from '../../engine/progress-stats.js';
+
+/** "Continue learning" panel; null until the learner has opened a lesson. */
+function continuePanel() {
+  const state = getState();
+  if (state.recent.length === 0 && state.activityDays.length === 0) return null;
+  const built = new Set(Object.keys(LESSON_LOADERS));
+  const complete = new Set([...built].filter(isLessonComplete));
+  const { continueId, nextId } = suggest(ALL_ENTRIES, built, complete, state.recent);
+  const targetId = continueId ?? nextId;
+  const title = (id) => ALL_ENTRIES.find((e) => e.id === id)?.title ?? id;
+  const streak = streaks(state.activityDays, localDate());
+  return h(
+    'div',
+    { class: 'continue-panel' },
+    h(
+      'div',
+      { class: 'continue-text' },
+      h('p', { class: 'muted' }, targetId ? (continueId ? 'Continue where you left off' : 'Your next lesson') : 'You have finished every lesson built so far'),
+      targetId && h('p', { class: 'continue-title' }, title(targetId)),
+      h('p', { class: 'muted' }, `${complete.size} of ${built.size} built lessons completed${streak.current > 0 ? ` · ${streak.current}-day streak` : ''}`),
+    ),
+    targetId && h('a', { class: 'btn btn-primary', href: `#/lesson/${targetId}` }, continueId ? 'Continue' : 'Start', icon('arrow', { size: 16 })),
+    h('a', { class: 'btn btn-secondary', href: '#/progress' }, 'See your progress'),
+  );
+}
 
 const PHILOSOPHY = [
   { title: 'Easy example', body: 'Every idea starts from an everyday situation you already understand.' },
@@ -61,6 +91,7 @@ export function render() {
           'Learn how large language models, retrieval-augmented generation (RAG) and AI agents work inside — then build, evaluate, secure and run them. No machine-learning background needed: every term and every bit of maths is explained when it first appears.',
       }),
       stats,
+      continuePanel(),
       h(
         'div',
         { class: 'hero-actions' },

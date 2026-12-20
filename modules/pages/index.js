@@ -17,8 +17,8 @@ export const PAGE_LOADERS = Object.freeze({
   projects: () => import('./projects.js'),
   project: () => import('./project.js'),
   glossary: comingLater,
-  bookmarks: comingLater,
-  progress: comingLater,
+  bookmarks: () => import('./bookmarks.js'),
+  progress: () => import('./progress.js'),
   revision: comingLater,
   'not-found': () => import('./not-found.js'),
 });
