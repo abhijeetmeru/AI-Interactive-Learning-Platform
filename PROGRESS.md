@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-20 (Milestone 4 in progress — Modules 1–6 done; Beginner project and Practice/Quizzes/Projects pages remain)_
+_Last updated: 2026-12-20 (Milestone 4 complete — Beginner level, Prompt Workbench project, Practice / Quizzes / Projects pages)_
 
 ## Done
 ### Milestone 1: Foundation ✅
@@ -37,7 +37,7 @@ _Last updated: 2026-12-20 (Milestone 4 in progress — Modules 1–6 done; Begin
 - Tests: 130 passing (adds curriculum completeness, schema validation, numeric claims = engine, exercise answers = engine, build solutions pass / starters fail, inline markup, term definitions).
 - Checked in the browser: roadmap, level/track pages, coming-later lesson page, the full lesson on desktop and mobile, predict reveal, calculate/hint/solution, build exercise (starter fails 5/5 → solution passes 5/5), quiz, completion; no console errors, no horizontal overflow.
 
-## In progress — Milestone 4 (Beginner level)
+## Done — Milestone 4 (Beginner level)
 Review of Milestone 3: approved with no changes.
 
 - ✅ **Module 1 — How LLMs Work**: Orientation, Tokenization, Transformer Architecture, Self-Attention, Context Windows, KV Cache (35 exercises, 25 quiz questions). New engine: `engine/attention.js`, `engine/transformer.js`, `engine/context.js`. New visualizations: Transformer (forward pass + parameter calculator), Self-attention (heatmap, editable vectors), Context & KV cache (window, cache reuse, memory calculator).
@@ -46,7 +46,12 @@ Review of Milestone 3: approved with no changes.
 - ✅ **Module 5 — Your First AI Agent**: Tool Calling, The Agent Loop, ReAct Pattern, Stop Conditions (24 exercises, 13 quiz questions). New engine: `engine/agent.js` (traced agent loop with step/token/repeat stop conditions and optional spotlighting), `data/agent-world.js` (Acme orders, shipments, review page with optional hidden injection, executors with an email allow-list guardrail). Mock LLM gains agent scenarios (order tracking, stuck search, page summary, a deliberately gullible injection-follower) and scenarios may now return null to fall through. New visualization: Agent loop (presets, stop-condition controls, injection demo with prompt and code defences).
 - ✅ **Module 6 — AI Security Basics**: Prompt Injection, Indirect Prompt Injection, Jailbreaks, OWASP Top 10 for LLMs (checked against the 2026 edition on 2026-12-20), Content Moderation (30 exercises, 19 quiz questions). New engine: `engine/security.js` (input guard, output filter, traced attack runs, keyword moderation with thresholds). Mock LLM gains deliberately vulnerable attack scenarios (direct leak, indirect/translate leak, role-play jailbreak). New visualization: Security playground (attack × defence matrix, moderation thresholds).
 - ✅ **Module 4 — Embeddings and Vector Search**: Embeddings, Cosine Similarity, Chunking Strategies, Vector Databases (18 exercises added, 12 quiz questions added). New: `engine/cosine-trace.js`, `engine/search/vector-trace.js`, two visualizations (Cosine similarity, Vector database with metadata filters).
-- ⏳ Beginner project: Prompt Workbench; Practice, Quizzes and Projects pages
+- ✅ **Beginner project — Prompt Workbench** (`data/projects/prompt-workbench.js`, page `#/project/prompt-workbench`): five checkpoints (estimate, buildMessages, extractContact with retry, runTask agent with stop conditions, safeReply with moderation + redaction), each a build exercise run by the sandbox with 5–7 checks, plus an assembled, editable workbench. Progress is stored per checkpoint and as a project completion.
+- ✅ **Practice page**: all 181 lesson exercises plus 4 Attack & defend challenges (`exercises/attack-defend.js`), filterable by type, difficulty, track and status; each opens the same exercise component the lessons use.
+- ✅ **Quizzes page**: every lesson's quiz (30), best score saved, summary and filters.
+- ✅ **Projects page**: the built Beginner project with checkpoint progress; Intermediate (M6) and Advanced (M7) shown honestly as coming later.
+
+**Totals at the end of Milestone 4:** 30 lessons (orientation + 29 of the 120 topics), 181 lesson exercises + 4 challenges + 5 project checkpoints, 30 quizzes, 391 tests.
 
 ## Blocked / waiting
 - Nothing.

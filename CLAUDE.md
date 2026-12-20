@@ -39,6 +39,9 @@ Hash routes defined in `modules/router.js` `ROUTES`; every route needs a loader 
 ### Mock LLM
 `engine/mock-llm/`: request `{ messages, tools?, temperature?, top_p?, seed?, max_tokens? (default 4096), response_format?: {type: text|json_object|json_schema, schema?}, reasoning?: {effort: low|medium|high} }` → response `{ id, model, role, content, tool_calls[{id,name,arguments(object)}], finish_reason, usage{input_tokens,output_tokens,total_tokens,reasoning_tokens?}, latency{ttft_ms,total_ms}, reasoning_summary?, scenario, simulated:true }`. Reasoning tokens are billed as output, delay the first token and count against max_tokens. Scenarios may return `json`/`jsonLoose` for structured-output modes. Behaviour comes from ordered scenarios in `scenarios.js` (first match wins; the last is a catch-all). Token counts use the real o200k tokenizer. Everything derives from the request, so identical requests give identical responses.
 
+### Projects and practice
+Projects live in `data/projects/` (one file per project, listed in `data/projects/index.js`); each checkpoint is a normal `build` exercise (validated by `validateExerciseObject`) so it renders with `modules/lesson/exercises.js` and runs in the sandbox. `tests/projects.test.js` requires every solution to pass, every starter to fail *and still report its checks*, and the assembled example to run. Attack & defend challenges are pure checkers in `exercises/attack-defend.js`. The Practice and Quizzes pages (`modules/pages/practice.js`, `quizzes.js`) reuse the lesson renderers; do not fork them.
+
 ### Storage
 One key `ai-learn:v1`, logic in `engine/store-core.js` (pure, tested), browser wrapper `modules/storage.js`. Bump `CURRENT_VERSION` and add a `MIGRATIONS` step for any shape change. Never store API keys.
 

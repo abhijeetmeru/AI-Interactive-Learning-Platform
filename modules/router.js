@@ -17,6 +17,7 @@ export const ROUTES = Object.freeze({
   practice: '/practice',
   quizzes: '/quizzes',
   projects: '/projects',
+  project: '/project/:id',
   glossary: '/glossary',
   bookmarks: '/bookmarks',
   progress: '/progress',

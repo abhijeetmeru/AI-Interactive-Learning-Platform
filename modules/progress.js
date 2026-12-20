@@ -51,6 +51,16 @@ export function recordQuiz(lessonId, score, total) {
   });
 }
 
+export function recordProjectComplete(projectId) {
+  update((s) => {
+    if (!s.progress.projects[projectId]) {
+      s.progress.projects[projectId] = { completedAt: new Date().toISOString() };
+      touchActivity(s);
+    }
+  });
+}
+
+export const isProjectComplete = (id) => Boolean(getState().progress.projects[id]);
 export const isLessonComplete = (id) => Boolean(getState().progress.lessons[id]);
 export const isExerciseSolved = (id) => Boolean(getState().progress.exercises[id]);
 export const quizResult = (lessonId) => getState().progress.quizzes[lessonId] ?? null;

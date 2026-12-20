@@ -1,0 +1,32 @@
+// The three course projects, one per level. A project with `loader` is built;
+// the others are shown honestly as planned, with the milestone that delivers them.
+
+export const PROJECTS = Object.freeze([
+  {
+    id: 'prompt-workbench',
+    level: 'beginner',
+    title: 'Prompt Workbench',
+    summary: 'Five tested building blocks for working with an LLM: cost estimates, reliable prompts, structured output with retry, a tool-using agent with stop conditions, and a safe reply.',
+    milestone: 4,
+    loader: () => import('./prompt-workbench.js').then((m) => m.PROMPT_WORKBENCH),
+  },
+  {
+    id: 'ask-acme',
+    level: 'intermediate',
+    title: '“Ask Acme” RAG assistant',
+    summary: 'A retrieval-augmented assistant over the Acme documents with chunking, hybrid search, reranking, citations and an evaluation set.',
+    milestone: 6,
+    loader: null,
+  },
+  {
+    id: 'acme-support-agent',
+    level: 'advanced',
+    title: 'Acme support agent (capstone)',
+    summary: 'A production-minded support agent with tools, memory, guardrails, tracing, evaluation and cost controls.',
+    milestone: 7,
+    loader: null,
+  },
+]);
+
+export const getProject = (id) => PROJECTS.find((p) => p.id === id) ?? null;
+export const isProjectBuilt = (id) => Boolean(getProject(id)?.loader);

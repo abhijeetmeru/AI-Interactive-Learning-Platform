@@ -2,7 +2,7 @@
 // render an honest "Coming later" panel from this table instead of a
 // placeholder. Update `CURRENT_MILESTONE` when a milestone is completed.
 
-export const CURRENT_MILESTONE = 3;
+export const CURRENT_MILESTONE = 4;
 
 export const MILESTONES = Object.freeze([
   { number: 1, title: 'Foundation' },
@@ -20,21 +20,6 @@ export const MILESTONES = Object.freeze([
  * @type {Record<string, { milestone: number, summary: string, items: string[] }>}
  */
 export const PLANNED_SECTIONS = Object.freeze({
-  practice: {
-    milestone: 4,
-    summary: 'Predict, Calculate, Build, Fix-the-bug, Design and Attack & defend exercises with automatic checking.',
-    items: ['Easy, Medium and Hard levels', 'Progressive hints', 'Solutions on request'],
-  },
-  quizzes: {
-    milestone: 4,
-    summary: 'A knowledge check for every lesson, with explanations for each answer.',
-    items: ['3–5 questions per lesson', 'Scores saved locally'],
-  },
-  projects: {
-    milestone: 4,
-    summary: 'One project per level, broken into checkpoints with tests.',
-    items: ['Beginner: Prompt Workbench (Milestone 4)', 'Intermediate: "Ask Acme" RAG assistant (Milestone 6)', 'Advanced: Acme support agent capstone (Milestone 7)'],
-  },
   glossary: {
     milestone: 8,
     summary: 'Every term in the course with its easy example, a one-line definition and a link to its lesson.',

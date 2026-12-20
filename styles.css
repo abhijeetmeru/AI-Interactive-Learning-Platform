@@ -1406,3 +1406,21 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .vdb-bar span { display: block; height: 100%; background: var(--accent); }
 .vdb-score { font-family: var(--font-mono); text-align: right; font-size: 0.78rem; }
 @media (max-width: 640px) { .vdb-row { grid-template-columns: 1fr 5em; } .vdb-meta, .vdb-bar { display: none; } }
+
+/* ---------- Practice, Quizzes, Projects ---------- */
+.practice-filters { display: grid; gap: 10px; margin-bottom: 14px; }
+.filter-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.filter-label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); min-width: 6.5em; }
+.filter-group .chip-row { margin-bottom: 0; }
+.practice-list { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 8px; }
+.practice-row { border: 1px solid var(--border); border-left: 4px solid var(--track, var(--border-strong)); border-radius: var(--radius); padding: 10px 12px; background: var(--surface); display: grid; gap: 4px; }
+.practice-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.practice-title { font-weight: 650; flex: 1 1 14em; min-width: 0; }
+.practice-lesson { margin: 0; font-size: 0.85rem; }
+.practice-body { margin-top: 8px; }
+.practice-body .exercise { margin: 0; box-shadow: none; }
+.proj-progress { width: 100%; max-width: 420px; height: 12px; accent-color: var(--accent); display: block; margin: 8px 0 12px; }
+.project-card { display: grid; gap: 4px; justify-items: start; }
+.project-status { display: grid; gap: 4px; }
+.ex-textarea { width: 100%; min-height: 4.5em; font: inherit; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); resize: vertical; }
+.badge-success { color: var(--track-agents); border-color: color-mix(in srgb, var(--track-agents) 45%, transparent); }

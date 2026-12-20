@@ -108,6 +108,13 @@ function validateExercise(ex, i, errors) {
   }
 }
 
+/** Problems with one exercise object (empty = valid). Used for lesson exercises and project checkpoints. */
+export function validateExerciseObject(ex) {
+  const errors = [];
+  validateExercise(ex, 0, errors);
+  return errors;
+}
+
 /**
  * @param {object} lesson
  * @param {{ id: string, topic: number, track: string, level: string, module: number, tool?: boolean } | null} entry curriculum entry
