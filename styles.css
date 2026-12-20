@@ -1372,3 +1372,20 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .ag-stop { margin: 10px 0 0; padding: 8px 12px; border-radius: var(--radius-sm); font-weight: 700; }
 .ag-stop.is-done { background: color-mix(in srgb, var(--viz-relevant) 14%, var(--surface)); color: var(--track-agents); }
 .ag-stop.is-stopped { background: color-mix(in srgb, var(--viz-blocked) 14%, var(--surface)); color: var(--track-system-design); }
+
+/* ---------- Security playground ---------- */
+.sec-pipe { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.sec-stage { position: relative; display: grid; gap: 2px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border-strong); font-size: 0.82rem; font-weight: 600; }
+.sec-stage:not(:last-child)::after { content: '→'; position: absolute; right: -11px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+.sec-stage.is-current { outline: 2px solid var(--viz-selected); }
+.sec-stage.is-off { opacity: 0.45; border-style: dashed; }
+.sec-stage.is-blocked { border-color: var(--viz-blocked); background: repeating-linear-gradient(135deg, var(--surface-2) 0 8px, color-mix(in srgb, var(--viz-blocked) 14%, var(--surface-2)) 8px 16px); }
+.sec-stage.is-attack { border-color: var(--viz-attack); background: color-mix(in srgb, var(--viz-attack) 12%, var(--surface-2)); }
+.sec-stage.is-safe { border-color: var(--viz-relevant); background: color-mix(in srgb, var(--viz-relevant) 10%, var(--surface-2)); }
+.sec-stage-state { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); }
+.sec-stage.is-attack .sec-stage-state { color: var(--track-security); }
+.sec-boxes { display: grid; gap: 6px; }
+.is-attack-box { border-left-color: var(--viz-attack) !important; background: color-mix(in srgb, var(--viz-attack) 8%, var(--surface)); }
+.mod-bars .bar-row.is-mod-attack .bar-fill { background: var(--viz-attack); }
+.mod-bars .bar-row.is-mod-blocked .bar-fill { background: var(--viz-blocked); }
+@media (max-width: 640px) { .sec-stage:not(:last-child)::after { display: none; } }

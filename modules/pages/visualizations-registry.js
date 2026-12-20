@@ -65,6 +65,12 @@ export const VISUALIZATIONS = Object.freeze([
     mount: async (el, opts) => (await import('../viz/agent-viz.js')).mountAgentViz(el, opts),
   },
   {
+    id: 'security',
+    title: 'Security playground',
+    description: 'Attack a simulated assistant (injection, jailbreak) and switch defences on and off; try content moderation thresholds.',
+    mount: async (el) => (await import('../viz/security-viz.js')).mountSecurityViz(el),
+  },
+  {
     id: 'embeddings',
     title: 'Embedding space',
     description: 'Meaning as position: find the passages closest to your question.',

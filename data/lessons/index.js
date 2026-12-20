@@ -24,6 +24,11 @@ export const LESSON_LOADERS = Object.freeze({
   'agent-loop': () => import('./05-agent-loop.js'),
   'react-pattern': () => import('./05-react-pattern.js'),
   'stop-conditions': () => import('./05-stop-conditions.js'),
+  'prompt-injection': () => import('./06-prompt-injection.js'),
+  'indirect-prompt-injection': () => import('./06-indirect-prompt-injection.js'),
+  jailbreaks: () => import('./06-jailbreaks.js'),
+  'owasp-top-10-llm': () => import('./06-owasp-top-10-llm.js'),
+  'content-moderation': () => import('./06-content-moderation.js'),
   embeddings: () => import('./04-embeddings.js'),
 });
 
