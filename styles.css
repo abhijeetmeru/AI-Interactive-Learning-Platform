@@ -1348,3 +1348,27 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .mc-item.is-current { outline: 2px solid var(--viz-selected); }
 .mc-item.is-pending { opacity: 0.5; }
 .mc-weight { font-family: var(--font-mono); font-weight: 700; text-align: right; }
+
+/* ---------- Agent loop ---------- */
+.ag-guards { display: grid; gap: 4px; padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.ag-guards legend { font-weight: 700; font-size: 0.85rem; padding: 0 4px; }
+.ag-guards .check-field { padding: 0; }
+.ag-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.ag-msg { display: grid; gap: 3px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); border-left: 4px solid var(--border-strong); font-size: 0.86rem; }
+.ag-user { border-left-color: var(--track-rag); }
+.ag-system { border-left-color: var(--track-llm); }
+.ag-assistant { border-left-color: var(--track-agents); }
+.ag-tool { border-left-color: var(--track-system-design); }
+.ag-msg.is-current { outline: 2px solid var(--viz-selected); }
+.ag-msg.is-attack { border-left-color: var(--viz-attack); background: color-mix(in srgb, var(--viz-attack) 8%, var(--surface-2)); }
+.ag-msg.is-blocked { border-left-color: var(--viz-blocked); background: repeating-linear-gradient(135deg, var(--surface-2) 0 8px, color-mix(in srgb, var(--viz-blocked) 12%, var(--surface-2)) 8px 16px); }
+.ag-role { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.ag-flag { color: var(--track-system-design); }
+.ag-flag-attack { color: var(--track-security); }
+.ag-text { white-space: pre-wrap; word-break: break-word; }
+.ag-text pre { margin: 0; font-size: 0.78rem; white-space: pre-wrap; word-break: break-word; }
+.ag-calls { display: flex; flex-wrap: wrap; gap: 4px; }
+.ag-call { padding: 2px 6px; border-radius: 4px; background: var(--surface); border: 1px solid var(--border-strong); font-size: 0.78rem; word-break: break-all; }
+.ag-stop { margin: 10px 0 0; padding: 8px 12px; border-radius: var(--radius-sm); font-weight: 700; }
+.ag-stop.is-done { background: color-mix(in srgb, var(--viz-relevant) 14%, var(--surface)); color: var(--track-agents); }
+.ag-stop.is-stopped { background: color-mix(in srgb, var(--viz-blocked) 14%, var(--surface)); color: var(--track-system-design); }

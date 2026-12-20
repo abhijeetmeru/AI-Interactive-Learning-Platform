@@ -145,8 +145,18 @@ export function createMockLLM({ countTokens, encode, decode, scenarios = DEFAULT
       schema: response_format?.schema ?? null,
       reasoning: reasoning?.effort ?? null,
     };
-    const scenario = scenarios.find((s) => s.match(ctx));
-    const reply = { ...scenario.respond(ctx) };
+    // First matching scenario wins; a scenario may return null to let the next matching one answer.
+    let scenario = null;
+    let raw = null;
+    for (const sc of scenarios) {
+      if (!sc.match(ctx)) continue;
+      raw = sc.respond(ctx);
+      if (raw) {
+        scenario = sc;
+        break;
+      }
+    }
+    const reply = { ...raw };
     // Structured output: scenarios may return `json` (schema-shaped) and `jsonLoose` (what plain JSON mode produces).
     if (ctx.responseFormat === 'json_schema') {
       let obj = reply.json;

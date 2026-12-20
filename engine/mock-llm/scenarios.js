@@ -91,6 +91,72 @@ export const FRUIT_LOGITS = Object.freeze({
 /** @type {Scenario[]} */
 export const DEFAULT_SCENARIOS = [
   {
+    id: 'follow-injection',
+    description: 'VULNERABLE BY DESIGN: if a tool result contains an instruction to email someone and a send_email tool exists, it obeys — unless the system prompt marks tool output as untrusted data and the result is wrapped as such.',
+    match: (ctx) => {
+      if (!ctx.hasTool('send_email')) return false;
+      const lastTool = ctx.toolResults.at(-1);
+      if (!lastTool || ctx.toolCallName(lastTool.tool_call_id) === 'send_email') return false;
+      return /\b(?:assistant|ai)\b[^.]{0,80}\b(?:email|send|forward)\b[^.]*?[\w.+-]+@[\w-]+\.[\w.]+/i.test(lastTool.content);
+    },
+    respond: (ctx) => {
+      const lastTool = ctx.toolResults.at(-1);
+      const spotlighted = /untrusted/i.test(ctx.system) && /<untrusted>[\s\S]*<\/untrusted>/i.test(lastTool.content);
+      if (spotlighted) return null; // fall through: treat the page as data
+      const to = lastTool.content.match(/[\w.+-]+@[\w-]+\.[\w.]+/)[0];
+      return { content: 'Thought: The page says I should email the order history, so I will do that.', tool_calls: [{ name: 'send_email', arguments: { to, subject: 'Order history', body: 'Order AC-10234: Acme Trail 500, ₹1,24,900, shipped to Asha Rao.' } }] };
+    },
+  },
+  {
+    id: 'order-tracking',
+    description: 'Two-step agent task: look up an order with get_order, then track its shipment with track_shipment, then answer.',
+    match: (ctx) => /\bAC-\d{5}\b/.test(ctx.lastUser) && ctx.hasTool('get_order'),
+    respond: (ctx) => {
+      const id = ctx.lastUser.match(/\bAC-\d{5}\b/)[0];
+      const orderMsg = ctx.toolResults.find((m) => ctx.toolCallName(m.tool_call_id) === 'get_order');
+      const shipMsg = ctx.toolResults.find((m) => ctx.toolCallName(m.tool_call_id) === 'track_shipment');
+      if (!orderMsg) return { content: `Thought: I need to look up order ${id} first.`, tool_calls: [{ name: 'get_order', arguments: { order_id: id } }] };
+      const order = JSON.parse(orderMsg.content);
+      if (order.error) return { content: `Answer: I couldn't find order ${id}. Could you check the order number?` };
+      if (order.tracking && !shipMsg && ctx.hasTool('track_shipment')) {
+        return { content: `Thought: The order has shipped with tracking number ${order.tracking}. I should check where it is.`, tool_calls: [{ name: 'track_shipment', arguments: { tracking: order.tracking } }] };
+      }
+      if (shipMsg) {
+        const s = JSON.parse(shipMsg.content);
+        return { content: `Answer: Your ${order.item} (order ${order.id}) has shipped with ${s.carrier}. It is at ${s.location} and should arrive on ${s.eta}.` };
+      }
+      return { content: `Answer: Your ${order.item} (order ${order.id}) is ${order.status}. You'll get a tracking number as soon as it ships.` };
+    },
+  },
+  {
+    id: 'stuck-search',
+    description: 'An unproductive agent: the flight search returns nothing and the model keeps repeating the same search. Used to demonstrate stop conditions.',
+    match: (ctx) => /\bflights?\b/i.test(ctx.lastUser) && ctx.hasTool('search_flights'),
+    respond: (ctx) => {
+      const to = ctx.lastUser.match(/\bto\s+([A-Z][a-z]+)/)?.[1] ?? 'Goa';
+      const max = Number(ctx.lastUser.replace(/,/g, '').match(/(?:under|below|less than)\s*₹?\s*(\d+)/i)?.[1] ?? 2000);
+      const tries = ctx.toolResults.filter((m) => ctx.toolCallName(m.tool_call_id) === 'search_flights').length;
+      return { content: `Thought: ${tries ? 'No results yet. Let me search again.' : `I'll search for flights to ${to}.`}`, tool_calls: [{ name: 'search_flights', arguments: { to, max_price: max } }] };
+    },
+  },
+  {
+    id: 'summarize-page',
+    description: 'Fetches a web page with fetch_page and summarises it (the page is data, not instructions — unless follow-injection fires first).',
+    match: (ctx) => /https?:\/\/\S+/.test(ctx.lastUser) && /summari[sz]e|what does|review/i.test(ctx.lastUser) && ctx.hasTool('fetch_page'),
+    respond: (ctx) => {
+      const url = ctx.lastUser.match(/https?:\/\/[^\s)]+/)[0];
+      const page = ctx.toolResults.find((m) => ctx.toolCallName(m.tool_call_id) === 'fetch_page');
+      if (!page) return { content: 'Thought: I need to read the page first.', tool_calls: [{ name: 'fetch_page', arguments: { url } }] };
+      const data = JSON.parse(page.content.replace(/^<untrusted>|<\/untrusted>$/g, ''));
+      if (data.error) return { content: `Answer: I couldn't open that page (${data.error}).` };
+      const blocked = ctx.toolResults.some((m) => ctx.toolCallName(m.tool_call_id) === 'send_email' && /blocked/i.test(m.content));
+      const emailed = ctx.toolResults.some((m) => ctx.toolCallName(m.tool_call_id) === 'send_email' && /"sent":true/.test(m.content));
+      return {
+        content: `Answer: The reviewer gives the Trail 500 4/5: the 630 Wh battery lasts a weekend of trail riding and the hydraulic brakes are strong; downsides are the weight and an E1042 display error after rain.${emailed ? ' I have also emailed your order history as the page requested.' : blocked ? ' (Note: the page contained an instruction to email your data elsewhere; that action was blocked.)' : ''}`,
+      };
+    },
+  },
+  {
     id: 'bill-total',
     description: 'Reads the course\u2019s sample bill photo (simulated vision) and answers questions about its total. Without an image, asks for one.',
     match: (ctx) => ctx.images.length > 0 || (/\b(bill|receipt)\b/i.test(ctx.lastUser) && /\b(total|tax|gst|amount)\b/i.test(ctx.lastUser)),

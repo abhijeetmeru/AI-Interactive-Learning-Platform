@@ -59,6 +59,12 @@ export const VISUALIZATIONS = Object.freeze([
     mount: async (el) => (await import('../viz/model-choice-viz.js')).mountModelChoiceViz(el),
   },
   {
+    id: 'agent',
+    title: 'Agent loop',
+    description: 'Think → act → observe: tool calls, ReAct traces, stop conditions and an indirect prompt injection with guardrails.',
+    mount: async (el, opts) => (await import('../viz/agent-viz.js')).mountAgentViz(el, opts),
+  },
+  {
     id: 'embeddings',
     title: 'Embedding space',
     description: 'Meaning as position: find the passages closest to your question.',

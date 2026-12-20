@@ -20,6 +20,10 @@ export const LESSON_LOADERS = Object.freeze({
   hallucinations: () => import('./03-hallucinations.js'),
   'multimodal-inputs': () => import('./03-multimodal-inputs.js'),
   'open-vs-closed-models': () => import('./03-open-vs-closed-models.js'),
+  'tool-calling': () => import('./05-tool-calling.js'),
+  'agent-loop': () => import('./05-agent-loop.js'),
+  'react-pattern': () => import('./05-react-pattern.js'),
+  'stop-conditions': () => import('./05-stop-conditions.js'),
   embeddings: () => import('./04-embeddings.js'),
 });
 

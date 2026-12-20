@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-18 (Milestone 4 in progress — Modules 1–3 done)_
+_Last updated: 2026-12-20 (Milestone 4 in progress — Modules 1–3 and 5 done)_
 
 ## Done
 ### Milestone 1: Foundation ✅
@@ -43,7 +43,7 @@ Review of Milestone 3: approved with no changes.
 - ✅ **Module 1 — How LLMs Work**: Orientation, Tokenization, Transformer Architecture, Self-Attention, Context Windows, KV Cache (35 exercises, 25 quiz questions). New engine: `engine/attention.js`, `engine/transformer.js`, `engine/context.js`. New visualizations: Transformer (forward pass + parameter calculator), Self-attention (heatmap, editable vectors), Context & KV cache (window, cache reuse, memory calculator).
 - ✅ **Module 2 — Controlling Model Outputs**: Temperature and Top-p, System Prompts, Few-shot Prompting, Chain of Thought, Reasoning Models, Structured Outputs (36 exercises, 22 quiz questions). New engine: `engine/json-schema.js`, `engine/prompt-compare.js`; Mock LLM gains `response_format` (JSON mode / JSON schema), `reasoning` effort, and scenarios for system-prompt rules, few-shot labels, the notebook-and-pen puzzle and contact extraction. New visualization: Prompt comparison (A/B/C with checks; presets per lesson).
 - ✅ **Module 3 — Using LLMs in Practice**: Prompt Caching, Token Pricing, Hallucinations, Multimodal Inputs, Open vs Closed Models (30 exercises, 17 quiz questions). New engine: `engine/pricing.js` (cost trace, prompt-cache simulation), `engine/multimodal.js` + `engine/vision-trace.js` (illustrative image tokens, sample bill), `engine/model-choice.js`. Mock LLM accepts multimodal content parts and has hallucination scenarios (invented citation, unknown product). New visualizations: Cost & caching, Image input, Open vs closed.
-- ⏳ Module 5 — Your First AI Agent (21–24) + agent loop / ReAct visualization
+- ✅ **Module 5 — Your First AI Agent**: Tool Calling, The Agent Loop, ReAct Pattern, Stop Conditions (24 exercises, 13 quiz questions). New engine: `engine/agent.js` (traced agent loop with step/token/repeat stop conditions and optional spotlighting), `data/agent-world.js` (Acme orders, shipments, review page with optional hidden injection, executors with an email allow-list guardrail). Mock LLM gains agent scenarios (order tracking, stuck search, page summary, a deliberately gullible injection-follower) and scenarios may now return null to fall through. New visualization: Agent loop (presets, stop-condition controls, injection demo with prompt and code defences).
 - ⏳ Module 6 — AI Security Basics (25–29) + security playground
 - ⏳ Beginner project: Prompt Workbench; Practice, Quizzes and Projects pages
 

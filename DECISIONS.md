@@ -76,3 +76,6 @@ Decisions made during the build, each with a one-line reason. Newest at the bott
 - **Grounded-answer scenario skips question sentences** (e.g. FAQ headings) when picking what to quote.
 - **Open vs closed is a transparent tally, not a recommendation engine**; it names no models and says capability rankings change fast and must be tested on your own tasks.
 - **Prompt-cache simulation**: refresh-on-use lifetime, optional write surcharge, discounted cached reads, simulated prefill time; all prices learner-entered (defaults illustrative).
+- **The Mock LLM's injection scenario is gullible by design**: it obeys an instruction hidden in a tool result when a send_email tool exists, and ignores it only if the system prompt says tool output is untrusted AND the result is wrapped in `<untrusted>` tags. This mirrors a real, partial defence (spotlighting); lessons say it reduces but doesn't remove the risk, and the code-level allow-list is the dependable control.
+- **Scenarios may return `null` from `respond()`** to let the next matching scenario answer (used so the injection scenario can step aside).
+- **Stop conditions are checked before each model call** (budget can overshoot by one step); the lesson says so.
