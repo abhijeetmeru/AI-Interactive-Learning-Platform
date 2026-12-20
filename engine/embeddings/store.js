@@ -29,6 +29,18 @@ export function createEmbeddingStore({ meta, items, scales, vectorsB64 }) {
     if (key === '') throw new RangeError('Cannot embed empty text');
     const exact = byText.get(key) ?? vocab.get(key);
     if (exact) return { vector: Array.from(exact.vector), source: 'precomputed', usedWords: [], unknownWords: [], id: exact.id };
+    return embedApproximate(key);
+  }
+
+  /**
+   * Always the APPROXIMATE vector (average of known word vectors), even for
+   * text that has a precomputed vector. Use it to compare two texts fairly
+   * when one of them is not precomputed (e.g. a rewritten query vs the original).
+   * @returns {{ vector: number[], source: 'approximate', usedWords: string[], unknownWords: string[] }}
+   */
+  function embedApproximate(text) {
+    const key = String(text).trim().toLowerCase();
+    if (key === '') throw new RangeError('Cannot embed empty text');
     const words = key.match(/[a-z][a-z0-9]*/g) ?? [];
     const used = words.filter((w) => vocab.has(w));
     const unknown = words.filter((w) => !vocab.has(w));
@@ -58,6 +70,7 @@ export function createEmbeddingStore({ meta, items, scales, vectorsB64 }) {
     entries,
     get: (id) => byId.get(id) ?? null,
     embed,
+    embedApproximate,
     nearest,
     similarity: (a, b) => cosineSimilarity(embed(a).vector, embed(b).vector),
     hasWord: (w) => vocab.has(String(w).toLowerCase()),

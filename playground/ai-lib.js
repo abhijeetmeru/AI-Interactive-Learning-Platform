@@ -23,6 +23,16 @@ import { chunkFixed, chunkSentences, chunkHeadings } from '../engine/chunking.js
 import { recallAtK, precisionAtK, reciprocalRank, meanReciprocalRank, ndcgAtK } from '../engine/evals/retrieval-metrics.js';
 import { requestCost, ILLUSTRATIVE_PRICES } from '../engine/cost.js';
 import { validateJson, parseAndValidate } from '../engine/json-schema.js';
+import { sentenceChunks, splitSentences } from '../engine/search/sentence-chunks.js';
+import { REWRITE_INSTRUCTION, rewriteMessages, naiveHistoryQuery, expandQuery, multiQuerySearch } from '../engine/search/query-transform.js';
+import { HYDE_INSTRUCTION, hydeVector } from '../engine/search/hyde.js';
+import { situatePrompt, situateChunk, contextualText } from '../engine/search/contextual.js';
+import { parentsOf, containsFact } from '../engine/search/parent-child.js';
+import { fileOrderText, rowOrderText, parseLayout, parsingReport } from '../engine/parsing/layout.js';
+import { CITE_INSTRUCTION, numberSources, sourcesBlock, parseCitedAnswer, verifyCitations, renderCitations } from '../engine/citations.js';
+import { CONVERSATIONS, SYNONYMS, DECOMPOSITIONS } from '../data/acme/query-examples.js';
+import { CHUNK_QUESTIONS } from '../data/acme/chunk-questions.js';
+import { PRICE_LIST_PAGES, PRICE_LIST_TRUTH } from '../data/acme/price-list-pdf.js';
 
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
@@ -128,6 +138,8 @@ export function createAI() {
     embed: (text) => emb().embed(text).vector,
     /** Like embed(), plus whether it was precomputed or approximated and which words were used. */
     embedDetailed: (text) => emb().embed(text),
+    /** Always the approximate vector (average of word vectors), even for precomputed texts: compare new and old text fairly. */
+    embedApproximate: (text) => emb().embedApproximate(text).vector,
     /** Cosine similarity of two texts (via their embeddings). */
     similarity: (a, b) => emb().similarity(a, b),
     cosineSimilarity,
@@ -177,6 +189,41 @@ export function createAI() {
     /** Hand-written relevance judgments for the ten example Acme questions. */
     judgments: JUDGMENTS,
     createVectorStore,
+
+    // ---------- Better retrieval (Module 8) ----------
+    /** One chunk per sentence of every Acme passage: { id: 'passage#n', parentId, docTitle, heading, page, text }. */
+    sentenceChunks: () => sentenceChunks(passages),
+    splitSentences,
+    /** Example chats ending in a follow-up, with the scripted rewrite and the relevant passages. */
+    conversations: CONVERSATIONS,
+    REWRITE_INSTRUCTION,
+    rewriteMessages,
+    naiveHistoryQuery,
+    /** Hand-written synonym list for query expansion, and expandQuery(query, synonyms). */
+    synonyms: SYNONYMS,
+    expandQuery,
+    /** Two-part questions with scripted sub-questions; multiQuerySearch(queries, retrieveIds) fuses with RRF. */
+    decompositions: DECOMPOSITIONS,
+    multiQuerySearch,
+    HYDE_INSTRUCTION,
+    hydeVector,
+    /** Contextual retrieval: Anthropic's situate prompt, the simulated context sentence, and context + chunk text. */
+    situatePrompt,
+    situateChunk,
+    contextualText,
+    /** Questions about sentence chunks: { query, relevant: chunk ids, fact }. */
+    chunkQuestions: CHUNK_QUESTIONS,
+    parentsOf,
+    containsFact,
+    /** A two-page PDF as positioned text boxes, and three ways to read it. */
+    pdf: Object.freeze({ pages: PRICE_LIST_PAGES, truth: PRICE_LIST_TRUTH, fileOrderText, rowOrderText, parseLayout, report: parsingReport }),
+    /** Citations: number sources, build the prompt block, parse [n] marks, check them, show labels. */
+    CITE_INSTRUCTION,
+    numberSources,
+    sourcesBlock,
+    parseCitedAnswer,
+    verifyCitations,
+    renderCitations,
 
     // ---------- Chunking ----------
     chunk: Object.freeze({ fixed: chunkFixed, sentences: chunkSentences, headings: chunkHeadings }),

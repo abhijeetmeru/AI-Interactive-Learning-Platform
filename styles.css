@@ -1485,3 +1485,31 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .hnsw-node.is-top { fill: var(--viz-relevant); stroke: var(--viz-relevant); }
 .hnsw-node.is-current { stroke-width: 4; }
 .hnsw-label { fill: var(--text); font-size: 10px; font-family: var(--font-mono); }
+
+/* Module 8: document parsing and citations visualizations */
+.pdf-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+@media (max-width: 860px) { .pdf-grid { grid-template-columns: 1fr; } }
+.pdf-svg { width: 100%; height: auto; max-height: 560px; }
+.pdf-page { fill: var(--surface); stroke: var(--border-strong); stroke-width: 1; }
+.pdf-box { fill: var(--surface-2); stroke: var(--border); stroke-width: 1; }
+.pdf-box.is-blocked { fill: color-mix(in srgb, var(--viz-blocked) 22%, var(--surface)); stroke: var(--viz-blocked); stroke-dasharray: 4 3; }
+.pdf-box.is-selected { fill: color-mix(in srgb, var(--viz-selected) 16%, var(--surface)); stroke: var(--viz-selected); }
+.pdf-text { fill: var(--text); font-family: var(--font-sans, system-ui, sans-serif); }
+.pdf-order-dot { fill: var(--viz-selected); }
+.pdf-order { fill: #ffffff; font-size: 10px; font-weight: 700; font-family: var(--font-mono); }
+:root[data-theme='dark'] .pdf-order { fill: #0b1020; }
+.pdf-output { min-width: 0; }
+.pdf-pre { margin: 0; padding: 10px; max-height: 520px; overflow: auto; white-space: pre-wrap; font-family: var(--font-mono); font-size: 0.76rem; background: var(--surface-2); border-radius: var(--radius-sm); }
+.cite-sources, .cite-sentences { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 0.82rem; }
+.cite-source { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 8px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.cite-source.is-cited { box-shadow: inset 3px 0 0 var(--viz-selected); }
+.cite-source .cite-text { grid-column: 1 / -1; color: var(--text-muted); }
+.cite-label { font-weight: 600; }
+.cite-n { font-family: var(--font-mono); font-weight: 700; }
+.cite-sentence { display: grid; grid-template-columns: 1.4em minmax(0, 1fr); gap: 2px 6px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.cite-sentence .rk-detail { grid-column: 2; }
+.cite-sentence.is-supported { box-shadow: inset 3px 0 0 var(--viz-relevant); }
+.cite-sentence.is-unsupported, .cite-sentence.is-invalid, .cite-sentence.is-uncited { box-shadow: inset 3px 0 0 var(--viz-blocked); }
+.cite-sentence.is-active { outline: 2px solid var(--viz-selected); outline-offset: -2px; }
+.cite-mark { font-weight: 800; text-align: center; }
+.cite-rendered { margin-top: 12px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.86rem; }

@@ -124,4 +124,40 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'Retrieve many candidates quickly, then reorder a short list carefully (simulated scorer).',
     mount: async (el) => (await import('../viz/retrieval-viz.js')).mountRerankViz(el),
   },
+  {
+    id: 'query-rewrite',
+    title: 'Query rewriting',
+    description: 'Turn a follow-up such as "How do I fix it?" into a standalone question before searching.',
+    mount: async (el) => (await import('../viz/better-retrieval-viz.js')).mountRewriteViz(el),
+  },
+  {
+    id: 'hyde',
+    title: 'HyDE',
+    description: 'Search with a pretend answer written by the model, not with the short question.',
+    mount: async (el) => (await import('../viz/better-retrieval-viz.js')).mountHydeViz(el),
+  },
+  {
+    id: 'contextual',
+    title: 'Contextual retrieval',
+    description: 'Add a sentence of context to every chunk before indexing it, and see which chunks rise.',
+    mount: async (el) => (await import('../viz/better-retrieval-viz.js')).mountContextualViz(el),
+  },
+  {
+    id: 'parent-child',
+    title: 'Parent-child chunking',
+    description: 'Match small sentences, hand the model the whole sections they came from.',
+    mount: async (el) => (await import('../viz/better-retrieval-viz.js')).mountParentChildViz(el),
+  },
+  {
+    id: 'parsing',
+    title: 'Document parsing',
+    description: 'Read a PDF page three ways: file order, top to bottom, and layout-aware (columns, table, headers).',
+    mount: async (el) => (await import('../viz/better-retrieval-viz.js')).mountParsingViz(el),
+  },
+  {
+    id: 'citations',
+    title: 'Citations',
+    description: 'Number the sources, let the model cite them, and check every citation before showing the answer.',
+    mount: async (el) => (await import('../viz/better-retrieval-viz.js')).mountCitationsViz(el),
+  },
 ]);

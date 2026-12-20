@@ -39,6 +39,12 @@ export const LESSON_LOADERS = Object.freeze({
   bm25: () => import('./07-bm25.js'),
   'hybrid-search': () => import('./07-hybrid-search.js'),
   reranking: () => import('./07-reranking.js'),
+  'query-rewriting': () => import('./08-query-rewriting.js'),
+  hyde: () => import('./08-hyde.js'),
+  'contextual-retrieval': () => import('./08-contextual-retrieval.js'),
+  'parent-child-chunking': () => import('./08-parent-child-chunking.js'),
+  'document-parsing': () => import('./08-document-parsing.js'),
+  citations: () => import('./08-citations.js'),
 });
 
 /** @param {string} id */
