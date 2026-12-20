@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-20 (Milestone 5 complete — Progress page, skills map, streak, Bookmarks, export/import/reset)_
+_Last updated: 2026-12-20 (Milestone 6 in progress — Module 7 complete)_
 
 ## Done
 ### Milestone 1: Foundation ✅
@@ -62,6 +62,14 @@ Review of Milestone 3: approved with no changes.
 - ✅ **Dashboard "Continue" panel**: appears once you have studied; resumes the most recent unfinished lesson or suggests the next one.
 - New pure modules with tests: `engine/progress-stats.js`, `engine/progress-io.js` (15 tests, hand-computed). Browser-verified: bookmark → complete → dashboard panel → progress numbers → export content → cancel / reset / import round-trip → bad file rejected → mobile dark layout, no console errors.
 - **Totals:** 406 tests.
+
+## In progress — Milestone 6 (Intermediate level)
+- ✅ **Module 7 — Building a Retrieval Engine**: pgvector, HNSW Indexes, Metadata Filtering, BM25 Keyword Search, Hybrid Search, Reranking (47 exercises, 30 quiz questions). Engine (committed with the groundwork): `engine/search/hnsw.js` + `hnsw-trace.js`, `filtering.js`, `fusion.js` (RRF, weighted fusion), `rerank.js` (SIMULATED stand-in reranker), `synthetic.js` (illustrative clustered vectors), `rank-trace.js`, `acme-search.js`; `data/acme/judgments.js` (ten judged questions). Visualizations: BM25, HNSW, Filter before or after ranking, Hybrid search, Reranking.
+  - Measured results the lessons report (all from `checks`): on the ten judged questions vector search alone has recall@3 1 and MRR 1; BM25 0.85 / 0.9; hybrid RRF (pool 10) 1 / 0.95 — worse than vector on "What do engineers earn?", because "earn" matches the interns policy. The simulated reranker lifts MRR from 0.95 to 1, which the lesson says is not a statement about real rerankers.
+  - pgvector facts checked on 2026-12-20 against the README (main branch, v1.0.0) and CHANGELOG: HNSW defaults m 16 / ef_construction 64 / hnsw.ef_search 40; iterative index scans added in 0.8.0 and on by default for HNSW from 1.0.0; hnsw.max_scan_tuples 20,000.
+  - Not yet checked in a browser preview: the cloud session that wrote these lessons had no browser that can open a local server. The five lessons use only existing block types and existing visualizations; check them in the preview pane before closing Milestone 6.
+- Next: Module 8 (Better Retrieval), then Modules 9–12 and the "Ask Acme" project.
+- **Totals:** 36 lessons, 466 tests.
 
 ## Blocked / waiting
 - Nothing.

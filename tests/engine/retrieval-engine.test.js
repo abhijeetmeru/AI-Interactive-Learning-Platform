@@ -163,7 +163,7 @@ test('BM25 trace is valid and its result equals bm25.search', async () => {
   assert.deepEqual(last, t.result.map((r) => r.id));
 });
 
-test('keyword search finds nothing for "earn" (vocabulary mismatch) while vectors find the salary passage', async () => {
+test('keyword search misses the salary passage for "engineers earn" (vocabulary mismatch) while vectors find the salary passage', async () => {
   const d = await setup();
   assert.deepEqual(d.bm25.search('What do engineers earn?', 5).map((r) => r.id).filter((id) => id === 'salary-engineering'), []);
   const v = d.store.nearest(d.store.embed('What do engineers earn?').vector, { k: 1 });

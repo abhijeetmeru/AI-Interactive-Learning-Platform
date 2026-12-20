@@ -73,7 +73,7 @@ export async function mountBM25Viz(container) {
   }
   query.input.addEventListener('input', debounce(update, 250));
   stop.addEventListener('change', update);
-  shell(container, 'BM25 scores each document by the query words it contains, weighting rare words more. Try "My bike shows error E1042", then "What do engineers earn?" — keyword search finds nothing because no document says "earn".', h('div', { class: 'viz-controls' }, query.element, stopField.element, datalist), player, h('p', { class: 'field-hint' }, 'Passages marked ✓ are the ones a person judged relevant for the example questions.'));
+  shell(container, 'BM25 scores each document by the query words it contains, weighting rare words more. Try "My bike shows error E1042", then "What do engineers earn?" — no passage says "engineers", and the only match for "earn" is the interns policy, so keyword search misses the salary passage.', h('div', { class: 'viz-controls' }, query.element, stopField.element, datalist), player, h('p', { class: 'field-hint' }, 'Passages marked ✓ are the ones a person judged relevant for the example questions.'));
   update();
   return { destroy: player.destroy };
 }

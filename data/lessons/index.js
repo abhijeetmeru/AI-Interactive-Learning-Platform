@@ -34,6 +34,11 @@ export const LESSON_LOADERS = Object.freeze({
   'chunking-strategies': () => import('./04-chunking-strategies.js'),
   'vector-databases': () => import('./04-vector-databases.js'),
   pgvector: () => import('./07-pgvector.js'),
+  'hnsw-indexes': () => import('./07-hnsw-indexes.js'),
+  'metadata-filtering': () => import('./07-metadata-filtering.js'),
+  bm25: () => import('./07-bm25.js'),
+  'hybrid-search': () => import('./07-hybrid-search.js'),
+  reranking: () => import('./07-reranking.js'),
 });
 
 /** @param {string} id */
