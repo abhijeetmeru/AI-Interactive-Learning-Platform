@@ -1389,3 +1389,20 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .mod-bars .bar-row.is-mod-attack .bar-fill { background: var(--viz-attack); }
 .mod-bars .bar-row.is-mod-blocked .bar-fill { background: var(--viz-blocked); }
 @media (max-width: 640px) { .sec-stage:not(:last-child)::after { display: none; } }
+
+/* ---------- Cosine and vector database ---------- */
+.cos-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
+@container (max-width: 560px) { .cos-grid { grid-template-columns: 1fr; } }
+.cos-arrows { display: grid; justify-items: center; }
+.cos-calc { display: grid; gap: 10px; min-width: 0; overflow-x: auto; }
+.cos-calc .pg-metric-row > div.is-selected dd { color: var(--viz-selected); }
+.vdb-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 0.82rem; max-height: 440px; overflow: auto; }
+.vdb-row { display: grid; grid-template-columns: minmax(8em, 1.2fr) minmax(7em, 0.8fr) minmax(50px, 1fr) 6.5em 1.2em; gap: 8px; align-items: center; padding: 3px 8px; border-radius: var(--radius-sm); background: var(--surface-2); }
+.vdb-row.is-top { box-shadow: inset 3px 0 0 var(--viz-selected); background: color-mix(in srgb, var(--viz-selected) 8%, var(--surface-2)); }
+.vdb-row.is-excluded { opacity: 0.45; text-decoration: line-through; }
+.vdb-id { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdb-meta { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vdb-bar { height: 10px; border-radius: 3px; background: var(--surface); overflow: hidden; }
+.vdb-bar span { display: block; height: 100%; background: var(--accent); }
+.vdb-score { font-family: var(--font-mono); text-align: right; font-size: 0.78rem; }
+@media (max-width: 640px) { .vdb-row { grid-template-columns: 1fr 5em; } .vdb-meta, .vdb-bar { display: none; } }

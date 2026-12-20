@@ -30,6 +30,9 @@ export const LESSON_LOADERS = Object.freeze({
   'owasp-top-10-llm': () => import('./06-owasp-top-10-llm.js'),
   'content-moderation': () => import('./06-content-moderation.js'),
   embeddings: () => import('./04-embeddings.js'),
+  'cosine-similarity': () => import('./04-cosine-similarity.js'),
+  'chunking-strategies': () => import('./04-chunking-strategies.js'),
+  'vector-databases': () => import('./04-vector-databases.js'),
 });
 
 /** @param {string} id */

@@ -77,6 +77,18 @@ export const VISUALIZATIONS = Object.freeze([
     mount: async (el) => (await import('../viz/embedding-viz.js')).mountEmbeddingViz(el),
   },
   {
+    id: 'cosine',
+    title: 'Cosine similarity',
+    description: 'Compare two vectors step by step: products, dot product, lengths, cosine and angle.',
+    mount: async (el) => (await import('../viz/similarity-viz.js')).mountCosineViz(el),
+  },
+  {
+    id: 'vector-db',
+    title: 'Vector database',
+    description: 'Store items with vectors and metadata; search by meaning with an optional filter.',
+    mount: async (el) => (await import('../viz/similarity-viz.js')).mountVectorDbViz(el),
+  },
+  {
     id: 'chunking',
     title: 'Chunking',
     description: 'Cut a document by fixed size, sentences or headings, and see the overlaps.',
