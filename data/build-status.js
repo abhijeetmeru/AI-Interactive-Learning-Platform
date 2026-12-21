@@ -17,17 +17,8 @@ export const MILESTONES = Object.freeze([
 
 /**
  * What each not-yet-built section will contain, keyed by route name.
+ * Empty since Milestone 8 built the Glossary and Revision Mode; keep the table
+ * for any section a later plan adds.
  * @type {Record<string, { milestone: number, summary: string, items: string[] }>}
  */
-export const PLANNED_SECTIONS = Object.freeze({
-  glossary: {
-    milestone: 8,
-    summary: 'Every term in the course with its easy example, a one-line definition and a link to its lesson.',
-    items: ['Search and filter by track', 'Hover definitions inside lessons'],
-  },
-  revision: {
-    milestone: 8,
-    summary: 'Fast review: definitions with easy examples, metric formulas, cheat sheets and interview questions.',
-    items: ['Security checklist', 'Architecture cheat sheets', 'Common AI engineering interview questions'],
-  },
-});
+export const PLANNED_SECTIONS = Object.freeze({});

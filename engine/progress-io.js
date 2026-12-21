@@ -23,6 +23,7 @@ export function summarizeState(state) {
     projects: Object.keys(state.progress.projects).length,
     bookmarks: state.bookmarks.length,
     activeDays: new Set(state.activityDays).size,
+    revisionCards: Object.keys(state.revision?.cards ?? {}).length,
   };
 }
 

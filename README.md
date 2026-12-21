@@ -2,7 +2,7 @@
 
 An offline, interactive course that teaches practical AI engineering — how LLMs work, RAG, agents, evaluation, security and production system design — from zero to advanced, through visualizations, a sandboxed code playground and exercises.
 
-> **Status:** Milestones 1–5 of 8 complete; Milestone 6 (Intermediate level) in progress, with Modules 7 to 12 and the "Ask Acme" project done and a preview-pane check left before it closes. Milestone 7 (Advanced level) has started: Modules 13 (multi-agent systems and agent authorization), 14 (agent frameworks, state and context), 15 (advanced RAG and RAG evaluation), 16 (evaluating agents and observability), 17 (customizing and compressing models), 18 (serving models fast), 19 (production architecture and cost) and 20 (attacking and hardening AI systems) are done, so all 120 topics have lessons, and the Advanced capstone project (the "Acme support agent") is built; a preview-pane check closes Milestones 6 and 7. See [PROGRESS.md](PROGRESS.md).
+> **Status:** Milestones 1–5 of 8 complete. All 120 topics have lessons (Modules 1–20) and all three projects are built, and Milestone 8 has added the glossary, comparisons, decision guides, Revision Mode and an optional Live mode. A preview-pane check in a real browser closes Milestones 6, 7 and 8. See [PROGRESS.md](PROGRESS.md).
 
 ## Run locally
 ES modules don't load over `file://`, so serve the project root:
@@ -33,6 +33,13 @@ node scripts/generate-embeddings.mjs
 
 The first run downloads the `all-MiniLM-L6-v2` model (~90 MB) into `scripts/.cache` (git-ignored).
 
+## Regenerate the glossary
+`data/glossary.js` is built from every lesson's `keyTerms`. After adding or changing key terms (a test tells you when):
+
+```bash
+node scripts/build-glossary.mjs
+```
+
 ## Folder structure
 ```
 index.html, styles.css, app.js   App shell, design tokens, entry point
@@ -52,16 +59,19 @@ Project rules are in [CLAUDE.md](CLAUDE.md); decisions and their reasons in [DEC
 - Dashboard, level and track pages, responsive layout, light/dark theme, versioned local storage.
 - **Visual Playground**: tokenizer (real o200k tokens, cost estimate, BPE training step by step), next-token sampling (temperature, top-p, seeds), embedding space (nearest neighbours in a 2D PCA view), chunking (fixed / sentence / heading, overlap).
 - **Learning Roadmap** with all 120 topics and their easy examples; level and track pages.
-- **Lessons**: the complete Embeddings lesson (#17) with sections A–L, visualization, playground, 8 exercises and a quiz.
+- **Lessons**: all 120 topics plus an orientation, each with sections A–L, visualizations, playground examples, exercises and a quiz; Practice, Quizzes, Progress and Bookmarks pages; three projects (Prompt Workbench, Ask Acme, Acme support agent).
 - **Code Playground**: sandboxed JavaScript with a deterministic Mock LLM (chat, streaming, tool calls), real tokenizer, embeddings, BM25, vector store, chunking, metrics and cost helpers; 11 runnable examples.
+- **Glossary** of every key term in the course, **Comparisons** of easily confused ideas, **Decision guides** that end in a recommendation, and **Revision Mode** (spaced-repetition flashcards, formulas with computed examples, cheat sheets, a security checklist, interview questions).
+- **Live mode** (optional, off by default): the same request sent to the Mock LLM and, with your own key, to the Claude API or OpenAI Chat Completions, side by side. The key stays in the tab's memory only.
 
 ## Pending
-Milestones 3–8: curriculum and lessons, exercises and quizzes, progress tracking, projects, glossary, comparisons, decision guides, revision mode, optional Live mode.
+- A check of Modules 7–20, the two later projects and the Milestone 8 pages in a real browser (they were tested in a simulated DOM).
 
 ## Known limitations
 - **Simulated**: all model responses come from the scripted Mock LLM; its token counts are real (o200k tokenizer) but its latency is simulated.
 - **Precomputed**: embeddings were computed once with all-MiniLM-L6-v2. Text that wasn't precomputed gets an approximate vector (average of word vectors), labelled as such.
 - **Illustrative**: logits in the sampling demo and default prices in calculators.
+- **Live** (only in Live mode, when you switch it on): real provider replies, which cost money on your account and differ from run to run. Providers say a key in a browser is for development only; use a limited key.
 - The real tokenizer is OpenAI's `o200k_base`; other models tokenize differently.
 - Syntax errors in the playground show no line number (runtime errors do).
 

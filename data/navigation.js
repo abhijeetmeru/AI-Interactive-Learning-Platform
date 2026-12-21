@@ -32,12 +32,15 @@ export const NAVIGATION = Object.freeze([
       { label: 'Practice', route: 'practice', icon: 'target' },
       { label: 'Quizzes', route: 'quizzes', icon: 'help' },
       { label: 'Projects', route: 'projects', icon: 'folder' },
+      { label: 'Live Mode', route: 'live', icon: 'bolt' },
     ],
   },
   {
     heading: 'Review',
     items: [
       { label: 'Glossary', route: 'glossary', icon: 'book' },
+      { label: 'Comparisons', route: 'comparisons', icon: 'columns' },
+      { label: 'Decision Guides', route: 'guides', icon: 'signpost' },
       { label: 'Bookmarks', route: 'bookmarks', icon: 'bookmark' },
       { label: 'Progress', route: 'progress', icon: 'chart' },
       { label: 'Revision Mode', route: 'revision', icon: 'refresh' },

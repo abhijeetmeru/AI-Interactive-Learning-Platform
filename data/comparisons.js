@@ -1,0 +1,306 @@
+// Side-by-side comparisons of ideas learners often mix up. Each one is a
+// summary of lessons in the course: the lessons hold the measurements and the
+// sources, so the text here states no numbers (a test enforces it) and links
+// every column to its lesson. Inline markup as in lessons; [[term]] shows the
+// glossary definition on hover.
+//
+// Comparison = { id, title, summary, track, columns: { name, lesson }[],
+//   rows: { aspect, cells: string[] }[], chooseWhen: string[] (one per column),
+//   confusion: string, together?: string }
+
+export const COMPARISONS = Object.freeze([
+  {
+    id: 'keyword-vector-hybrid',
+    title: 'Keyword search vs vector search vs hybrid search',
+    summary: 'Three ways to find the passages a question needs, and why most real systems end up combining them.',
+    track: 'rag',
+    columns: [
+      { name: 'Keyword search (BM25)', lesson: 'bm25' },
+      { name: 'Vector search', lesson: 'vector-databases' },
+      { name: 'Hybrid search', lesson: 'hybrid-search' },
+    ],
+    rows: [
+      { aspect: 'Matches on', cells: ['The same words as the question, weighted by how rare they are', 'Similar meaning: nearby [[embedding]] vectors', 'Both: two ranked lists fused into one'] },
+      { aspect: 'Strong at', cells: ['Exact names, codes, error numbers, part ids', 'Paraphrases and questions worded differently from the documents', 'Mixed traffic where some questions need exact terms and some need meaning'] },
+      { aspect: 'Weak at', cells: ['Synonyms and different wording ("earn" vs "salary")', 'Rare exact strings the embedding model never learned to tell apart', 'Little on its own: the cost is a second index and a fusion step to tune'] },
+      { aspect: 'Needs', cells: ['An inverted index; no model', 'An embedding model and a vector index such as [[HNSW]]', 'Both indexes, plus a fusion rule such as [[reciprocal rank fusion]]'] },
+      { aspect: 'Explainable?', cells: ['Yes: you can see which words matched', 'Hard: a similarity score has no visible reason', 'Partly: each list can be inspected before fusion'] },
+    ],
+    chooseWhen: [
+      'Your users type exact identifiers, or you need a cheap, transparent first baseline.',
+      'Questions are phrased in everyday language that rarely matches the documents word for word.',
+      'You have both kinds of question and measured that fusion helps on your own judged questions.',
+    ],
+    confusion: 'Hybrid is not automatically better. In the course\u2019s measurements it lost to vector search alone on one question, because fusion let a keyword match pull in the wrong policy. Measure on judged questions before switching, and do not tune fusion weights on the same few questions you report.',
+    together: 'A common shape is hybrid retrieval of a wider pool, then a [[reranker]] that reorders the top few.',
+  },
+  {
+    id: 'prompting-rag-fine-tuning',
+    title: 'Prompting vs RAG vs fine-tuning',
+    summary: 'Three ways to make a model answer about your business, and which kind of knowledge each one is good at.',
+    track: 'llm',
+    columns: [
+      { name: 'Prompting (instructions and examples)', lesson: 'few-shot-prompting' },
+      { name: 'RAG (retrieve, then answer)', lesson: 'rag-vs-fine-tuning' },
+      { name: 'Fine-tuning (for example LoRA)', lesson: 'lora' },
+    ],
+    rows: [
+      { aspect: 'Changes', cells: ['Only the text you send', 'The text you send: passages found at question time', 'The model\u2019s weights (or a small adapter on top of them)'] },
+      { aspect: 'Good for', cells: ['Format, tone, rules, a handful of worked examples', 'Facts that change, facts there are too many of, answers that must cite a source', 'A consistent style or task behaviour, shorter prompts, a narrow skill'] },
+      { aspect: 'Fresh facts', cells: ['Only what fits in the prompt', 'Update the documents and the next answer uses them', 'Stale until you retrain'] },
+      { aspect: 'Can show its source?', cells: ['Not applicable', 'Yes: the retrieved passages', 'No: knowledge is spread through the weights'] },
+      { aspect: 'Effort to start', cells: ['Minutes', 'An index, chunking and retrieval evaluation', 'Training data, training runs and an evaluation to compare against'] },
+      { aspect: 'Typical failure', cells: ['Instructions forgotten in long contexts', 'The right passage is not retrieved, so the answer is wrong or refused', 'Confident answers from outdated or half-learned facts'] },
+    ],
+    chooseWhen: [
+      'Always first: it is cheap, and it tells you what the model can already do.',
+      'Answers depend on documents, prices or policies that change, or must be traceable.',
+      'Prompting gets the behaviour right but the prompt is long, slow or inconsistent, and the knowledge itself is stable.',
+    ],
+    confusion: 'Fine-tuning is mostly a way to change behaviour, not a reliable way to add facts. The course\u2019s simulation shows a fine-tuned model answering confidently with last month\u2019s prices, while retrieval simply uses this week\u2019s page.',
+    together: 'Fine-tune for style and format, retrieve for facts: the combination often needs a shorter prompt than RAG alone.',
+  },
+  {
+    id: 'injection-indirect-jailbreak',
+    title: 'Prompt injection vs indirect prompt injection vs jailbreak',
+    summary: 'Three attacks that all arrive as text. Who writes the text, and what they want, decides the defence.',
+    track: 'security',
+    columns: [
+      { name: 'Direct prompt injection', lesson: 'prompt-injection' },
+      { name: 'Indirect prompt injection', lesson: 'indirect-prompt-injection' },
+      { name: 'Jailbreak', lesson: 'jailbreaks' },
+    ],
+    rows: [
+      { aspect: 'Who writes the attack', cells: ['The user typing into your app', 'A third party, inside content the app reads: a web page, an email, a file, a tool result', 'The user typing into your app'] },
+      { aspect: 'Target', cells: ['Your app\u2019s instructions: reveal the system prompt, ignore the rules', 'Your app\u2019s tools and data, on behalf of a user who never sees the attack', 'The model provider\u2019s safety training: get content the model normally refuses'] },
+      { aspect: 'Typical sign', cells: ['"Ignore previous instructions\u2026"', 'Hidden text in a page the agent was asked to summarise', 'Role-play, hypotheticals, encodings, many tries'] },
+      { aspect: 'Why it works', cells: ['The model cannot reliably tell instructions from data in one stream of text', 'The same, but the attacker needs no access to your app at all', 'Safety training generalises imperfectly to unusual framings'] },
+      { aspect: 'Main defence', cells: ['Treat the system prompt as public; enforce rules in code, not in the prompt', 'Least privilege for tools, human approval for risky actions, mark untrusted content ([[spotlighting]])', 'Provider safety plus your own [[guardrail]]s on inputs and outputs'] },
+    ],
+    chooseWhen: [
+      'Worry most when the model\u2019s output is trusted by code, or the prompt holds secrets.',
+      'Worry most when an agent reads outside content and can also act: send, buy, delete.',
+      'Worry most when your app could be used to produce harmful content under your name.',
+    ],
+    confusion: 'A jailbreak attacks the model\u2019s safety rules; a prompt injection attacks your application. An agent can be fully "safe" in the jailbreak sense and still email your customer list to an attacker because a web page told it to.',
+  },
+  {
+    id: 'prompt-prefix-semantic-cache',
+    title: 'KV cache vs prompt caching vs prefix caching vs semantic caching',
+    summary: 'Four things called a cache in LLM systems. They save different work and fail in different ways.',
+    track: 'system-design',
+    columns: [
+      { name: 'KV cache', lesson: 'kv-cache' },
+      { name: 'Prompt caching (provider feature)', lesson: 'prompt-caching' },
+      { name: 'Prefix caching (serving engine)', lesson: 'prefix-caching' },
+      { name: 'Semantic caching', lesson: 'semantic-caching' },
+    ],
+    rows: [
+      { aspect: 'Stores', cells: ['Keys and values of earlier tokens, inside one generation', 'The processed prefix of your prompt at the provider', 'KV blocks of prompt prefixes shared across requests on your server', 'Whole answers, looked up by the meaning of the question'] },
+      { aspect: 'Saves', cells: ['Recomputing attention for every earlier token at each new token', 'Input cost and time to first token on repeated prefixes', 'Prefill work and time to first token', 'The whole model call'] },
+      { aspect: 'Hit needs', cells: ['Nothing: always on within a request', 'An identical prefix, sent again before it expires', 'An identical token prefix, block by block', 'A similar enough question above a threshold'] },
+      { aspect: 'Can be wrong?', cells: ['No: exact', 'No: exact', 'No: exact', 'Yes: two similar questions can need different answers'] },
+      { aspect: 'Who controls it', cells: ['The model runtime', 'You, by ordering the prompt (stable parts first) and by the provider\u2019s rules', 'You, when you run the serving engine', 'You, in your application'] },
+    ],
+    chooseWhen: [
+      'Nothing to choose: every serving engine uses it. Know it because it is what fills GPU memory.',
+      'Long, stable system prompts, documents or tool lists that repeat across calls to an API.',
+      'You self-host and many requests share a long prefix.',
+      'Many users ask the same questions and a slightly wrong answer is acceptable or checkable; never for personal questions.',
+    ],
+    confusion: 'Only semantic caching can return a wrong answer. The other three reuse exact computation and change speed and cost, never the output.',
+    together: 'Put stable text first and per-user text last: the same ordering raises hit rates for both prompt caching and prefix caching.',
+  },
+  {
+    id: 'tool-calling-mcp-a2a',
+    title: 'Tool calling vs MCP vs A2A',
+    summary: 'How a model uses a function, how tools are shared between applications, and how agents talk to other agents.',
+    track: 'agents',
+    columns: [
+      { name: 'Tool calling', lesson: 'tool-calling' },
+      { name: 'MCP (Model Context Protocol)', lesson: 'mcp-servers' },
+      { name: 'A2A (Agent2Agent protocol)', lesson: 'a2a-protocol' },
+    ],
+    rows: [
+      { aspect: 'What it is', cells: ['A model API feature: the model returns a structured request to run a function', 'A protocol for exposing tools, resources and prompts from a server to any client application', 'A protocol for one agent to send tasks to another agent and follow their progress'] },
+      { aspect: 'Who runs the work', cells: ['Your code runs the function and sends the result back', 'The MCP server runs the tool; the client app connects the model to it', 'The remote agent, with its own model, tools and rules'] },
+      { aspect: 'Unit of exchange', cells: ['One call with arguments, one result', 'Tool calls, resources and prompts over a session', 'Tasks with states, messages and artifacts'] },
+      { aspect: 'Discovery', cells: ['You list the tools in each request', 'The client asks the server which tools it offers', 'An [[Agent Card]] published at a well-known address'] },
+      { aspect: 'Main risk', cells: ['The model calls the wrong tool or invents arguments', 'A server you connect can change its tools or hide instructions in descriptions', 'Trusting another organisation\u2019s agent and its answers'] },
+    ],
+    chooseWhen: [
+      'Your app has a few functions of its own for the model to use.',
+      'You want tools written once and reused by many AI applications, or to use tools others published.',
+      'The other side is an agent you do not control, and work may take a while or need follow-up turns.',
+    ],
+    confusion: 'MCP and A2A are not competitors: MCP connects an agent to its tools, A2A connects an agent to other agents. Both rest on tool calling underneath, where a model asks and code acts.',
+  },
+  {
+    id: 'memory-kinds',
+    title: 'Short-term memory vs long-term memory vs context compaction',
+    summary: 'What an agent remembers within a conversation, across conversations, and how it keeps long work inside the context window.',
+    track: 'agents',
+    columns: [
+      { name: 'Short-term memory', lesson: 'short-term-memory' },
+      { name: 'Long-term memory', lesson: 'long-term-memory' },
+      { name: 'Context compaction', lesson: 'context-compaction' },
+    ],
+    rows: [
+      { aspect: 'Lasts', cells: ['One conversation', 'Across conversations', 'One long task'] },
+      { aspect: 'Lives in', cells: ['The messages sent with each request', 'A store outside the model, searched when needed', 'The messages, rewritten shorter as the window fills'] },
+      { aspect: 'Strategies', cells: ['Full history, last few turns, a token budget, a running summary', 'Extract facts, update or append, retrieve the relevant ones', 'Drop old tool results, summarise, keep structured notes'] },
+      { aspect: 'Typical failure', cells: ['Forgets the customer\u2019s name once early turns are cut', 'Stores something false or planted, and repeats it forever', 'A free summary blurs exact ids and numbers'] },
+      { aspect: 'Safety question', cells: ['What does each request cost as the chat grows?', 'Who may write to memory, and can a user see and delete it?', 'Which facts must be copied exactly, by code?'] },
+    ],
+    chooseWhen: [
+      'Every chat needs it; choose a strategy by length and cost.',
+      'Users return and expect the assistant to know preferences or history.',
+      'One task runs for many steps and its tool results outgrow the window.',
+    ],
+    confusion: 'Long-term memory is retrieval, not a bigger context window: it has the same failure modes as RAG, plus [[memory poisoning]] when the agent writes what it reads.',
+  },
+  {
+    id: 'rag-architectures',
+    title: 'Fixed RAG pipeline vs agentic RAG vs GraphRAG',
+    summary: 'Three ways to put retrieval in front of a model, from a single search to an agent that plans its own lookups.',
+    track: 'rag',
+    columns: [
+      { name: 'Fixed pipeline', lesson: 'contextual-retrieval' },
+      { name: 'Agentic RAG', lesson: 'agentic-rag' },
+      { name: 'GraphRAG', lesson: 'graphrag' },
+    ],
+    rows: [
+      { aspect: 'Shape', cells: ['Retrieve once, then answer', 'A model decides when and what to search, possibly many times', 'Build a knowledge graph of entities and relations, then search it'] },
+      { aspect: 'Handles', cells: ['One-hop questions answered by a passage or two', 'Multi-part and multi-hop questions, routing between collections', 'Questions about connections and whole-corpus themes'] },
+      { aspect: 'Cost and speed', cells: ['One search, one model call: cheapest and fastest', 'Several model calls per question; slower, harder to predict', 'Expensive indexing up front; queries vary'] },
+      { aspect: 'Testing', cells: ['Easy: fixed steps to measure', 'Harder: trajectories differ from run to run', 'Harder: the graph itself must be checked'] },
+    ],
+    chooseWhen: [
+      'Start here, and measure it before anything else.',
+      'Error analysis shows failures from questions that need several lookups or a choice of source.',
+      'Questions are about relationships across many documents, and the corpus changes slowly enough to index.',
+    ],
+    confusion: 'Agentic RAG is not a fix for bad retrieval. If the right passage cannot be found, an agent searching several times fails more expensively.',
+  },
+  {
+    id: 'eval-methods',
+    title: 'Code checks vs LLM as a judge vs human labelling',
+    summary: 'Three ways to grade an AI system\u2019s answers, and how they keep each other honest.',
+    track: 'evals',
+    columns: [
+      { name: 'Code checks', lesson: 'golden-datasets' },
+      { name: 'LLM as a judge', lesson: 'llm-as-judge' },
+      { name: 'Human labelling', lesson: 'human-labeling' },
+    ],
+    rows: [
+      { aspect: 'Grades', cells: ['What code can test: required words, JSON shape, a figure, a forbidden phrase', 'Open-ended qualities: correctness against a reference, tone, completeness', 'Anything, including what nobody has written a rule for yet'] },
+      { aspect: 'Cost per answer', cells: ['Almost nothing', 'A model call', 'A person\u2019s time'] },
+      { aspect: 'Consistency', cells: ['Perfect: same input, same verdict', 'Varies with wording, order and length', 'Varies between people; measure agreement'] },
+      { aspect: 'Known weaknesses', cells: ['Misses anything outside the rule', 'Position bias, length bias, missed reasoning errors', 'Slow, tiring, guidelines drift'] },
+      { aspect: 'Trust it after', cells: ['Reading what it catches and misses', 'Measuring agreement with human labels', 'Measuring agreement between people (for example [[Cohen\u2019s kappa]])'] },
+    ],
+    chooseWhen: [
+      'Every check that can be written as code: they run on every change.',
+      'Qualities code cannot test, at a scale people cannot cover, once its agreement with people is known.',
+      'Building the [[golden dataset]], calibrating judges, and reading failures in error analysis.',
+    ],
+    confusion: 'A judge is a measurement instrument and needs calibrating like one. Its verdicts mean something only after you know how often it agrees with careful people on your own data.',
+    together: 'People label a sample, a judge is tuned until it agrees with them, and code checks catch the cheap failures on every commit.',
+  },
+  {
+    id: 'api-vs-self-hosting',
+    title: 'Hosted API vs self-hosted open model',
+    summary: 'Paying per token to a provider, or running an open-weight model on GPUs you rent or own.',
+    track: 'system-design',
+    columns: [
+      { name: 'Hosted API', lesson: 'gpu-vs-api-cost' },
+      { name: 'Self-hosted (for example with vLLM)', lesson: 'vllm' },
+    ],
+    rows: [
+      { aspect: 'You pay for', cells: ['Tokens used', 'GPU hours, whether busy or idle, plus the people to run them'] },
+      { aspect: 'Scales with traffic', cells: ['Instantly, within rate limits', 'By adding GPUs; spiky traffic leaves them idle'] },
+      { aspect: 'Models', cells: ['The provider\u2019s, often the most capable', 'Open-weight models you choose, fine-tune and version yourself'] },
+      { aspect: 'Data', cells: ['Leaves your network under the provider\u2019s terms', 'Stays where you run it'] },
+      { aspect: 'Operations', cells: ['Rate limits, outages and model retirements to handle', 'Batching, memory, upgrades and monitoring are yours'] },
+    ],
+    chooseWhen: [
+      'Traffic is low or spiky, you need the most capable models, or the team is small.',
+      'Traffic is high and steady enough to keep GPUs busy, data must stay in-house, or you need a model you control.',
+    ],
+    confusion: 'The break-even depends on how busy the GPUs stay, not on the price per token alone. The course\u2019s calculator lets you enter real prices and traffic to see where the lines cross for you.',
+  },
+  {
+    id: 'model-compression',
+    title: 'LoRA vs QLoRA vs quantization vs distillation',
+    summary: 'Four ways to make models cheaper to adapt or to run, often confused because two of them share a name.',
+    track: 'llm',
+    columns: [
+      { name: 'LoRA', lesson: 'lora' },
+      { name: 'QLoRA', lesson: 'qlora' },
+      { name: 'Quantization', lesson: 'quantization' },
+      { name: 'Distillation', lesson: 'distillation' },
+    ],
+    rows: [
+      { aspect: 'Goal', cells: ['Cheaper fine-tuning', 'Even cheaper fine-tuning', 'Cheaper inference', 'A smaller model that does one job'] },
+      { aspect: 'How', cells: ['Freeze the model, train small low-rank adapter matrices', 'LoRA on top of a base model stored in four bits', 'Store weights with fewer bits', 'Train a small student on a big teacher\u2019s outputs'] },
+      { aspect: 'Changes behaviour?', cells: ['Yes: that is the point', 'Yes, like LoRA', 'Ideally not; quality drops a little', 'The student copies the teacher, mistakes included'] },
+      { aspect: 'Main saving', cells: ['Memory for gradients and optimizer states; tiny adapter files', 'Also the memory of the frozen base', 'Memory and bandwidth when serving', 'Size, speed and cost per request'] },
+      { aspect: 'Watch out for', cells: ['Rank too low for the task', 'The parts left in sixteen-bit can dominate', 'Outlier weights; very low bit counts', 'Inherited systematic errors'] },
+    ],
+    chooseWhen: [
+      'You need to change a model\u2019s behaviour and have training data.',
+      'The same, but the base model does not fit in your GPU memory for training.',
+      'The model is right but too big or slow to serve.',
+      'A narrow, high-volume task where a big model is overkill.',
+    ],
+    confusion: 'QLoRA is a fine-tuning method that uses quantization; it is not a way to serve a quantized model. After QLoRA training you still decide separately how to store the model for serving.',
+  },
+  {
+    id: 'retrieval-metrics',
+    title: 'Recall@k vs MRR vs nDCG vs context precision',
+    summary: 'Four numbers for "did retrieval work?", each answering a different question about the ranked list.',
+    track: 'evals',
+    columns: [
+      { name: 'Recall@k', lesson: 'recall-at-k' },
+      { name: 'MRR', lesson: 'mrr-ndcg' },
+      { name: 'nDCG', lesson: 'mrr-ndcg' },
+      { name: 'Context precision', lesson: 'context-precision' },
+    ],
+    rows: [
+      { aspect: 'Asks', cells: ['Did the relevant passages make it into the top k?', 'How high is the first relevant passage?', 'Are the most relevant passages ranked highest?', 'Are the useful passages ranked above the useless ones?'] },
+      { aspect: 'Needs', cells: ['Which passages are relevant', 'Which passages are relevant', 'Graded relevance (how relevant)', 'Which retrieved passages were useful for the answer'] },
+      { aspect: 'Ignores', cells: ['Order within the top k', 'Everything after the first hit', 'Nothing about order, but needs grades', 'Relevant passages that were never retrieved'] },
+      { aspect: 'Use for', cells: ['RAG, where the model reads all k passages', 'Search boxes and single-answer lookups', 'Ranked lists where position matters a lot', 'Judging noise in the context the model sees'] },
+    ],
+    chooseWhen: [
+      'Your first retrieval metric for RAG.',
+      'Only the first good result matters.',
+      'You have graded judgments and care about the whole order.',
+      'You suspect the model is distracted by irrelevant passages.',
+    ],
+    confusion: 'These measure retrieval, not the answer. A perfect Recall@k can still end in a wrong answer, which is why faithfulness and answer relevance are measured separately.',
+  },
+  {
+    id: 'agent-frameworks',
+    title: 'LangGraph vs OpenAI Agents SDK',
+    summary: 'Two popular ways to structure agent code: an explicit graph of steps, or agents that hand work to each other.',
+    track: 'agents',
+    columns: [
+      { name: 'LangGraph', lesson: 'langgraph' },
+      { name: 'OpenAI Agents SDK', lesson: 'openai-agents-sdk' },
+    ],
+    rows: [
+      { aspect: 'Main idea', cells: ['A graph: nodes are steps, edges decide what runs next, state flows through channels', 'Agents with instructions and tools, which can hand the conversation to other agents'] },
+      { aspect: 'Control flow', cells: ['Written by you as edges and conditions', 'Mostly decided by the model through tool calls and handoffs'] },
+      { aspect: 'State and recovery', cells: ['Checkpoints after each step; resume, replay and interrupts for human input', 'Sessions keep conversation history between runs'] },
+      { aspect: 'Safety hooks', cells: ['Any node can check or stop; interrupts pause for approval', 'Input and output guardrails with tripwires'] },
+    ],
+    chooseWhen: [
+      'The workflow has known steps, loops or branches you want to see and test, and long runs that must survive a crash.',
+      'A conversational assistant made of specialist agents, where the model choosing who answers is the point.',
+    ],
+    confusion: 'The ideas transfer: a handoff is a conditional edge, and a checkpoint is saved state. The course builds small versions of both in plain JavaScript; check the frameworks\u2019 current documentation before relying on any detail of their APIs.',
+  },
+]);
+
+export const getComparison = (id) => COMPARISONS.find((c) => c.id === id) ?? null;

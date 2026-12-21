@@ -193,7 +193,7 @@ export function render(route) {
       asideHost[0],
       tableOfContents(SECTIONS.map((s) => ({ id: `sec-${s.key}`, title: `${s.letter}. ${s.title}` }))),
       asideBlock('Your progress', progressBox),
-      asideBlock('Key terms', h('dl', { class: 'term-list' }, lesson.keyTerms.map((t) => [h('dt', {}, t.term), h('dd', {}, t.definition)]))),
+      asideBlock('Key terms', h('dl', { class: 'term-list' }, lesson.keyTerms.map((t) => [h('dt', {}, t.term), h('dd', {}, t.definition)])), h('p', {}, h('a', { href: '#/glossary' }, 'Every term in the course: Glossary'))),
       asideBlock('Related lessons', h('ul', { class: 'aside-links related-list' }, lesson.related.map((id) => h('li', {}, lessonLink(id))))),
       lesson.checked?.length &&
         asideBlock(

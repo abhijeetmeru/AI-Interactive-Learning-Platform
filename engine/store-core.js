@@ -5,8 +5,10 @@
 // MIGRATIONS table; missing, corrupted or unknown data falls back to defaults
 // without throwing, and reports what happened so the UI can tell the learner.
 
+import { isCardRecord } from './revision.js';
+
 export const STORAGE_KEY = 'ai-learn:v1';
-export const CURRENT_VERSION = 1;
+export const CURRENT_VERSION = 2;
 
 const THEMES = ['system', 'light', 'dark'];
 
@@ -20,6 +22,7 @@ export function createDefaultState() {
     recent: [],
     activityDays: [],
     playground: {},
+    revision: { cards: {}, checklist: [] },
   };
 }
 
@@ -30,6 +33,8 @@ export function createDefaultState() {
  */
 export const MIGRATIONS = {
   0: (s) => ({ ...s, version: 1 }),
+  // Milestone 8: Revision Mode keeps flashcard boxes and ticked checklist items.
+  1: (s) => ({ ...s, version: 2, revision: { cards: {}, checklist: [] } }),
 };
 
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -58,6 +63,10 @@ export function normalizeState(input) {
     recent: strings(input.recent),
     activityDays: strings(input.activityDays),
     playground: pick(input.playground),
+    revision: {
+      cards: Object.fromEntries(Object.entries(pick(input.revision?.cards)).filter(([, r]) => isCardRecord(r)).map(([k, r]) => [k, { box: r.box, due: r.due }])),
+      checklist: [...new Set(strings(input.revision?.checklist))],
+    },
   };
 }
 

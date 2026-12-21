@@ -45,6 +45,11 @@ Projects live in `data/projects/` (one file per project, listed in `data/project
 ### Storage
 One key `ai-learn:v1`, logic in `engine/store-core.js` (pure, tested), browser wrapper `modules/storage.js`. Bump `CURRENT_VERSION` and add a `MIGRATIONS` step for any shape change. Never store API keys.
 
+### Reference content and Live mode (Milestone 8)
+- `data/glossary.js` is **generated** from every lesson's `keyTerms` by `node scripts/build-glossary.mjs`; never edit it by hand. A test fails when it is stale.
+- Comparisons (`data/comparisons.js`), decision guides (`data/guides.js`, validated by `engine/decision-tree.js`) and Revision content (`data/revision/`) summarise lessons: **they state no numbers** (only names with digits listed in `engine/reference-content.js`), and every lesson link and `[[term]]` must resolve. Revision formulas compute their examples with engine functions; tests compare them with hand-worked values.
+- **Live mode** (`modules/pages/live.js`, `engine/live/`) is the only place a real model is called. It is off by default, the key lives in that module's memory only (no storage, exports or URL; tested), and only providers whose official docs allow browser calls are listed. Lessons, exercises, projects and the Code Playground always use the Mock LLM.
+
 ## Lesson schema (engine/lesson-schema.js — validated by tests)
 - One file per lesson: `data/lessons/<module, 2 digits>-<id>.js`, default-exporting a plain object; register it in `data/lessons/index.js`. The curriculum (`data/curriculum.js`) already lists all 120 topics + orientation with id, track, module and easy example; the lesson's `id/topic/track/level/module` must match it.
 - Fields: `summary`, `minutes`, `objectives[]`, `prerequisites[]`, `related[]` (curriculum ids, cross-track), `keyTerms[{term, definition}]`, `checked[{subject, version, date YYYY-MM-DD, source}]` (required when the curriculum marks `tool: true`), `sections` A–L in order (`easyExample, whatIsIt, whyNeeded, predict, underTheHood, visual, code, tradeoffs, mistakes, practice, knowledgeCheck, takeaways`), `exercises[]`, `quiz[]` (3–5, exactly one correct option each, every option explained), `checks[]`.

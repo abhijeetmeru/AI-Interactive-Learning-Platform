@@ -119,7 +119,7 @@ test('export → import round-trips the state exactly', () => {
   const r = parseImport(text);
   assert.equal(r.ok, true);
   assert.deepEqual(r.state, state);
-  assert.deepEqual(r.summary, { lessons: 1, exercises: 1, quizzes: 1, projects: 1, bookmarks: 1, activeDays: 2 });
+  assert.deepEqual(r.summary, { lessons: 1, exercises: 1, quizzes: 1, projects: 1, bookmarks: 1, activeDays: 2, revisionCards: 0 });
   assert.equal(buildExport(state).format, EXPORT_FORMAT);
 });
 

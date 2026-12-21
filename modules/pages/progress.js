@@ -168,7 +168,7 @@ export function render() {
     cancel.focus();
   }
 
-  const describe = (s) => `${plural(s.lessons, 'completed lesson')}, ${plural(s.exercises, 'solved exercise')}, ${plural(s.quizzes, 'quiz result')}, ${plural(s.projects, 'finished project')}, ${plural(s.bookmarks, 'bookmark')}, ${plural(s.activeDays, 'study day')}`;
+  const describe = (s) => `${plural(s.lessons, 'completed lesson')}, ${plural(s.exercises, 'solved exercise')}, ${plural(s.quizzes, 'quiz result')}, ${plural(s.projects, 'finished project')}, ${plural(s.bookmarks, 'bookmark')}, ${plural(s.activeDays, 'study day')}, ${plural(s.revisionCards ?? 0, 'revision card')} reviewed`;
 
   const fileInput = h('input', {
     type: 'file',

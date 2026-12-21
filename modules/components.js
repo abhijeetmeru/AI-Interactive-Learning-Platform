@@ -62,9 +62,14 @@ export const DATA_LABELS = Object.freeze({
     iconName: 'info',
     description: 'Example numbers chosen to explain an idea — not measurements, benchmarks or real prices.',
   },
+  live: {
+    text: 'Live',
+    iconName: 'bolt',
+    description: 'A real reply from the provider you chose in Live mode, sent with your own key. It can differ every time.',
+  },
 });
 
-/** @param {'simulated' | 'precomputed' | 'illustrative'} kind */
+/** @param {'simulated' | 'precomputed' | 'illustrative' | 'live'} kind */
 export function dataLabel(kind) {
   const d = DATA_LABELS[kind];
   return h(
