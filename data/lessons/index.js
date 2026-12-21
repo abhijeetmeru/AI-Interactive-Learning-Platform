@@ -81,6 +81,13 @@ export const LESSON_LOADERS = Object.freeze({
   'state-checkpoints': () => import('./14-state-checkpoints.js'),
   'context-engineering': () => import('./14-context-engineering.js'),
   'context-compaction': () => import('./14-context-compaction.js'),
+  graphrag: () => import('./15-graphrag.js'),
+  'agentic-rag': () => import('./15-agentic-rag.js'),
+  'recall-at-k': () => import('./15-recall-at-k.js'),
+  'mrr-ndcg': () => import('./15-mrr-ndcg.js'),
+  faithfulness: () => import('./15-faithfulness.js'),
+  'answer-relevance': () => import('./15-answer-relevance.js'),
+  'context-precision': () => import('./15-context-precision.js'),
 });
 
 /** @param {string} id */

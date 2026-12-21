@@ -376,4 +376,46 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'A 24-step investigation that does not fit the context window: drop, clear, summarize or take notes, and see which facts survive.',
     mount: async (el) => (await import('../viz/frameworks-viz.js')).mountCompactionViz(el),
   },
+  {
+    id: 'graphrag',
+    title: 'GraphRAG',
+    description: 'Twelve launch documents become a knowledge graph with communities; chunk RAG and GraphRAG answer the same local or global question.',
+    mount: async (el) => (await import('../viz/advanced-rag-viz.js')).mountGraphRagViz(el),
+  },
+  {
+    id: 'agentic-rag',
+    title: 'Agentic RAG',
+    description: 'A fixed search-once pipeline against an agent that chooses collections, splits questions, checks results, rewrites and gives up within a budget.',
+    mount: async (el) => (await import('../viz/advanced-rag-viz.js')).mountAgenticViz(el),
+  },
+  {
+    id: 'recall-at-k',
+    title: 'Recall@k',
+    description: 'Twenty golden questions: how many relevant passages each retriever puts in the top k, with hit rate and precision beside it.',
+    mount: async (el) => (await import('../viz/advanced-rag-viz.js')).mountRecallViz(el),
+  },
+  {
+    id: 'mrr-ndcg',
+    title: 'MRR and nDCG',
+    description: 'Reciprocal rank and graded nDCG, case by case, with the ideal ordering built correctly or the common wrong way.',
+    mount: async (el) => (await import('../viz/advanced-rag-viz.js')).mountRankingViz(el),
+  },
+  {
+    id: 'faithfulness',
+    title: 'Faithfulness',
+    description: 'Answers split into claims and checked against their retrieved passages, the simulated judge beside a careful reader, and faithfulness against correctness.',
+    mount: async (el) => (await import('../viz/advanced-rag-viz.js')).mountFaithfulnessViz(el),
+  },
+  {
+    id: 'answer-relevance',
+    title: 'Answer relevance',
+    description: 'Questions written back from each answer and compared with the real one; refusals set to 0.',
+    mount: async (el) => (await import('../viz/advanced-rag-viz.js')).mountRelevanceViz(el),
+  },
+  {
+    id: 'context-precision',
+    title: 'Context precision',
+    description: 'Useful passages, their ranks and Precision@k, with context recall from the reference answer’s claims.',
+    mount: async (el) => (await import('../viz/advanced-rag-viz.js')).mountContextPrecisionViz(el),
+  },
 ]);

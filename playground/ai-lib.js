@@ -106,6 +106,13 @@ import { DESK_TOOLS, ARCHIVED_PASSAGES, ORDER_RECORDS, ORDER_FIELDS, DESK_TICKET
 import { INVESTIGATOR_SYSTEM, STRUCTURED_TEMPLATE, FREE_SUMMARY_MARK, CLEARED, STRATEGIES as COMPACTION_STRATEGIES, BLURRED, factVisible, investigationTools, contextTokens, compact, gradeReport, runInvestigation } from '../engine/frameworks/compaction.js';
 import { INVESTIGATION_TASK, INVESTIGATION_STEPS, KEY_FACTS } from '../data/frameworks/investigation.js';
 
+import { CUSTOMER_INDEX, RETRIEVERS, createRetrievers } from '../engine/advanced-rag/retrievers.js';
+import { normalizeName, looksSame, extractAll, resolveEntities, buildGraph as buildKnowledgeGraph, louvain, modularity, summarizeCommunities, buildIndex as buildGraphIndex, seedEntities, localContext, searchLaunchDocs, gradeGraphAnswer, askLocal, askChunks, askGlobal, compareGraphRag, RESOLUTION_MODES, EXTRACT_SYSTEM } from '../engine/advanced-rag/graphrag.js';
+import { LAUNCH_DOCS, ENTITY_TYPES, SAME_THING, GRAPH_QUESTIONS, RISK_THEMES } from '../data/advanced-rag/launch-docs.js';
+import { AGENT_TOOLS, searchCollection, routeQuestion, isSmallTalk, keyStem, bestSentence, usefulSentence, splitParts, pipelineAnswer, gradeAgentic, runPipeline as runRagPipeline, runAgent as runRagAgent, compareAgentic } from '../engine/advanced-rag/agentic.js';
+import { AGENTIC_QUESTIONS } from '../data/advanced-rag/agentic.js';
+import { ANSWERABLE, relevantFor, hitAtK, ndcgRetrievedOnly, binaryGrades, usefulFor, contextPrecision, contextRecall, retrievalTable, recallCurve, contextTokens as ragContextTokens, simulatedVerdict, faithfulness, authorFaithfulness, faithfulnessReport, verifierAgreement, faithQuadrants, answerRelevance, relevanceReport, relevanceByLabel, judgedContextPrecision, contextReport, dcgBreakdown, idealOrder, passageText } from '../engine/advanced-rag/rag-eval.js';
+import { POOL_ADDITIONS, GRADES, REFERENCE_CLAIMS, ANSWER_CLAIMS, RELEVANCE, REVERSE_QUESTIONS } from '../data/advanced-rag/rag-judgments.js';
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
 
@@ -123,6 +130,7 @@ export function createAI() {
   const passages = Object.freeze(allPassages().map((p) => Object.freeze(p)));
   const passageById = new Map(passages.map((p) => [p.id, p]));
   let rerankIdf = null;
+  let ragRetrievers = null;
 
   function spendCall() {
     if (usage.calls >= LIMITS.modelCallsPerRun) {
@@ -754,6 +762,94 @@ export function createAI() {
     gradeReport,
     /** Run the investigation: { strategy, threshold?, target?, keepRecent?, maxCalls? }. 17 to 40 calls. */
     runInvestigation: (o = {}) => runInvestigation({ llm: syncModel(), countTokens: (t) => tk().count(t), ...o }),
+
+    // ---------- Advanced RAG and RAG evaluation (Module 15) ----------
+    /** Acme's 2027 launch documents (with each one's scripted extraction), the GraphRAG questions, risk themes and the names that mean the same supplier. */
+    launchDocs: Object.freeze({ docs: LAUNCH_DOCS, questions: GRAPH_QUESTIONS, themes: RISK_THEMES, sameThing: SAME_THING, entityTypes: ENTITY_TYPES, resolutionModes: RESOLUTION_MODES, extractSystem: EXTRACT_SYSTEM }),
+    normalizeName,
+    looksSame,
+    louvain,
+    modularity,
+    seedEntities,
+    localContext,
+    searchLaunchDocs,
+    gradeGraphAnswer,
+    /** Extract every launch document (12 calls): { perDoc, usage }. */
+    extractGraph: () => extractAll({ llm: syncModel() }),
+    /** Resolve names in an extraction: { extraction, mode: 'exact' | 'normalized' | 'resolved' } (the resolved mode costs 1 call). */
+    resolveEntities: ({ extraction, mode = 'resolved' }) => resolveEntities({ llm: syncModel(), extraction, mode }),
+    buildKnowledgeGraph,
+    summarizeCommunities: ({ graph, communities }) => summarizeCommunities({ llm: syncModel(), graph, communities }),
+    /** The whole GraphRAG index: { mode? }. 18 to 19 calls. */
+    buildGraphIndex: ({ mode = 'resolved' } = {}) => buildGraphIndex({ llm: syncModel(), mode }),
+    /** Local search over an index: { index, questionId | question, seeds?, hops? }. 1 call. */
+    graphLocal: (o) => askLocal({ llm: syncModel(), ...o }),
+    /** Global search (map-reduce) over an index: { index, questionId | question }. One call per community report + 1. */
+    graphGlobal: (o) => askGlobal({ llm: syncModel(), ...o }),
+    /** Plain chunk RAG over the launch documents: { questionId | question, k? }. 1 call. */
+    chunkRag: (o) => askChunks({ llm: syncModel(), ...o }),
+    /** Every GraphRAG question both ways: { mode? }. About 33 calls. */
+    compareGraphRag: (o = {}) => {
+      const { index, rows } = compareGraphRag({ llm: syncModel(), ...o });
+      return { usage: index.usage, communities: index.communities, modularity: index.modularity, rows: rows.map((r) => ({ id: r.id, kind: r.kind, question: r.question, chunks: { answer: r.chunks.answer, grade: r.chunks.grade, hits: r.chunks.hits }, graph: { answer: r.graph.answer, grade: r.graph.grade, calls: r.graph.usage.calls } })) };
+    },
+    /** Agentic RAG: the staff assistant's questions (with scripted plans) and its two search tools. */
+    agentic: Object.freeze({ questions: AGENTIC_QUESTIONS, tools: AGENT_TOOLS }),
+    searchCollection,
+    routeQuestion,
+    isSmallTalk,
+    keyStem,
+    bestSentence,
+    usefulSentence,
+    splitParts,
+    pipelineAnswer,
+    gradeAgentic,
+    /** The fixed pipeline: { questionId | question, k? }. 1 call. */
+    runRagPipeline: (o = {}) => runRagPipeline({ llm: syncModel(), ...o }),
+    /** The retrieval agent: { questionId | question, maxSearches?, rewrites?, maxTurns? }. 1 to 10 calls. */
+    runRagAgent: (o = {}) => runRagAgent({ llm: syncModel(), ...o }),
+    /** All seven questions, pipeline and agent (about 23 calls). */
+    compareAgentic: (o = {}) => {
+      const r = compareAgentic({ llm: syncModel(), ...o });
+      return { totals: r.totals, rows: r.rows.map((x) => ({ id: x.id, kind: x.kind, pipeline: { correct: x.pipeline.grade.correct, answer: x.pipeline.answer, searches: x.pipeline.usage.searches, calls: x.pipeline.usage.calls }, agent: { correct: x.agent.grade.correct, answer: x.agent.answer, searches: x.agent.usage.searches, calls: x.agent.usage.calls, queries: x.agent.searches.map((s) => s.query) } })) };
+    },
+    /** RAG evaluation data: the answerable golden cases, relevance judgments (pool additions, grades), reference claims, the scripted answers' claims and relevance labels, and the written-back questions. */
+    ragEval: Object.freeze({ answerable: ANSWERABLE, poolAdditions: POOL_ADDITIONS, grades: GRADES, referenceClaims: REFERENCE_CLAIMS, answerClaims: ANSWER_CLAIMS, relevance: RELEVANCE, reverseQuestions: REVERSE_QUESTIONS, retrievers: RETRIEVERS, customerIndex: CUSTOMER_INDEX }),
+    /** Ranked customer passages from one retriever: (name: 'bm25' | 'vector' | 'hybrid' | 'rerank', query, k = 5) → [{ id, score }]. No model calls. */
+    retrieve: (name, query, k = 5) => (ragRetrievers ??= createRetrievers(emb())).search(name, query, k),
+    relevantFor,
+    hitAtK,
+    ndcgRetrievedOnly,
+    binaryGrades,
+    dcgBreakdown,
+    idealOrder,
+    usefulFor,
+    contextPrecision,
+    contextRecall,
+    passageText,
+    /** Every retrieval metric for every answerable case: { k?, pooled? }. No model calls. */
+    retrievalTable: (o = {}) => retrievalTable((ragRetrievers ??= createRetrievers(emb())), o),
+    /** Recall@1…maxK per retriever: { maxK?, pooled? }. */
+    recallCurve: (o = {}) => recallCurve((ragRetrievers ??= createRetrievers(emb())), o),
+    /** Prompt tokens of a list of passage ids. */
+    passageTokens: (ids) => ragContextTokens(ids, (t) => tk().count(t)),
+    simulatedVerdict,
+    authorFaithfulness,
+    faithQuadrants,
+    verifierAgreement: (o = {}) => verifierAgreement({ llm: syncModel(), ...o }),
+    /** Faithfulness of one answer: { question, answer, retrieved, unit? }. 1 to 2 calls. */
+    faithfulness: (o) => faithfulness({ llm: syncModel(), ...o }),
+    /** Every answer of one version: { version?, unit? }. 45 to 47 calls. */
+    faithfulnessReport: (o = {}) => faithfulnessReport({ llm: syncModel(), ...o }),
+    /** Answer relevance of one answer: { question, answer }. 1 call. */
+    answerRelevance: (o) => answerRelevance({ llm: syncModel(), store: emb(), ...o }),
+    /** Every answer of one version: { version? }. 24 calls. */
+    relevanceReport: (o = {}) => relevanceReport({ llm: syncModel(), store: emb(), ...o }),
+    relevanceByLabel,
+    /** Judge each retrieved passage and compute context precision: { caseId, retrieved, withReference? }. One call per passage. */
+    judgedContextPrecision: (o) => judgedContextPrecision({ llm: syncModel(), ...o }),
+    /** Context precision and recall for a source ('v1' | 'v2' | 'bm25-5' | 'rerank-5') and mode ('reference' | 'judge-ref' | 'judge-question'). Judge modes: one call per passage. */
+    contextReport: (o = {}) => contextReport({ llm: syncModel(), retrievers: (ragRetrievers ??= createRetrievers(emb())), ...o }),
 
     // ---------- Intermediate project: Ask Acme ----------
     /** Fixed texts of the Ask Acme assistant: system prompt, decline and refusal messages, the access level customers may read. */
