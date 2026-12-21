@@ -110,10 +110,10 @@ export default {
           {
             id: 'temp-sweep',
             title: 'Sweep temperature and top-p',
-            description: 'Count which fruits appear in 50 draws at each setting.',
+            description: 'Count which fruits appear in 12 draws at each setting (4 settings × 12 = 48 calls, under the playground\u2019s 50-call limit).',
             code: `async function tally(temperature, top_p) {
   const counts = {};
-  for (let seed = 1; seed <= 50; seed++) {
+  for (let seed = 1; seed <= 12; seed++) {
     const r = await ai.chat({ messages: [{ role: 'user', content: 'Name a fruit' }], temperature, top_p, seed });
     counts[r.content] = (counts[r.content] ?? 0) + 1;
   }

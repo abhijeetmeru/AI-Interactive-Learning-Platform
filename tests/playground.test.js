@@ -113,3 +113,19 @@ test('runAgent answers after a tool result, and stops at maxSteps otherwise', as
   const capped = await ai.runAgent({ messages: [{ role: 'user', content: 'What is the weather in Pune?' }], tools: [{ name: 'get_weather' }], executors: {}, maxSteps: 1 });
   assert.equal(capped.stopReason, 'max_steps');
 });
+
+test('every lesson\u2019s playground examples run without errors and print output', async () => {
+  const { LESSON_LOADERS, loadLesson } = await import('../data/lessons/index.js');
+  for (const id of Object.keys(LESSON_LOADERS)) {
+    const lesson = await loadLesson(id);
+    for (const block of Object.values(lesson.sections).flat().filter((b) => b.type === 'playground')) {
+      for (const ex of block.examples) {
+        const logs = [];
+        const c = { log: (...a) => logs.push(a), table: (...a) => logs.push(a), info: (...a) => logs.push(a), warn: (...a) => logs.push(a), error: (...a) => logs.push(a), debug() {} };
+        const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+        await assert.doesNotReject(new AsyncFunction('ai', 'console', ex.code)(createAI(), c), `${id}/${ex.id} throws`);
+        assert.ok(logs.length > 0, `${id}/${ex.id} prints something`);
+      }
+    }
+  }
+});

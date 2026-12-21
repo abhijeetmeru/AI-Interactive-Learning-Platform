@@ -10,6 +10,7 @@ import { situateChunk } from '../search/contextual.js';
 import { parseSourcesBlock, draftCitedAnswer } from '../citations.js';
 import { CONVERSATIONS, HYDE_DRAFTS } from '../../data/acme/query-examples.js';
 import { ACME_DOCUMENTS } from '../../data/acme/corpus.js';
+import { AGENT_CAPABILITY_SCENARIOS } from './agent-scenarios.js';
 
 /**
  * @typedef {object} ScenarioContext
@@ -95,6 +96,8 @@ export const FRUIT_LOGITS = Object.freeze({
 
 /** @type {Scenario[]} */
 export const DEFAULT_SCENARIOS = [
+  // ---------- Module 9: agent capabilities (matched by their own instructions or tools) ----------
+  ...AGENT_CAPABILITY_SCENARIOS,
   // ---------- Module 8: better retrieval (matched by their specific instructions, so they come first) ----------
   {
     id: 'rewrite-query',

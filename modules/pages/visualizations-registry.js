@@ -160,4 +160,40 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'Number the sources, let the model cite them, and check every citation before showing the answer.',
     mount: async (el) => (await import('../viz/better-retrieval-viz.js')).mountCitationsViz(el),
   },
+  {
+    id: 'planning',
+    title: 'Planning',
+    description: 'Plan-and-execute vs ReAct on a team trip: one plan, dependency waves, a failed step and a re-plan.',
+    mount: async (el) => (await import('../viz/agent-capabilities-viz.js')).mountPlanningViz(el),
+  },
+  {
+    id: 'reflection',
+    title: 'Reflection',
+    description: 'Draft, critique against a checklist, revise: a checklist in code vs the model reviewing itself.',
+    mount: async (el) => (await import('../viz/agent-capabilities-viz.js')).mountReflectionViz(el),
+  },
+  {
+    id: 'short-term-memory',
+    title: 'Short-term memory',
+    description: 'What each request carries: full history, last N, a token budget or a summary, and what the model forgets.',
+    mount: async (el) => (await import('../viz/agent-capabilities-viz.js')).mountShortTermMemoryViz(el),
+  },
+  {
+    id: 'long-term-memory',
+    title: 'Long-term memory',
+    description: 'Save facts after a chat, update them when they change, load them into the next chat, and keep web pages out.',
+    mount: async (el) => (await import('../viz/agent-capabilities-viz.js')).mountLongTermMemoryViz(el),
+  },
+  {
+    id: 'skills',
+    title: 'Agent Skills',
+    description: 'A skills catalog, activation on demand and the tokens progressive disclosure saves.',
+    mount: async (el) => (await import('../viz/agent-capabilities-viz.js')).mountSkillsViz(el),
+  },
+  {
+    id: 'approval',
+    title: 'Human in the loop',
+    description: 'A refund agent that pauses for approval: approve, edit or reject, with an audit log.',
+    mount: async (el) => (await import('../viz/agent-capabilities-viz.js')).mountApprovalViz(el),
+  },
 ]);

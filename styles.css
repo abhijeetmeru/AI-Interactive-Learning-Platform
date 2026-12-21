@@ -1513,3 +1513,14 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .cite-sentence.is-active { outline: 2px solid var(--viz-selected); outline-offset: -2px; }
 .cite-mark { font-weight: 800; text-align: center; }
 .cite-rendered { margin-top: 12px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.86rem; }
+/* Module 9: agent capabilities */
+.cap-two { --cols: 2; }
+@media (max-width: 760px) { .cap-two { --cols: 1; } }
+.cite-sentence.is-no-claim { box-shadow: inset 3px 0 0 var(--border-strong); }
+.cite-sentence.is-no-claim > span:nth-child(2) { color: var(--text-muted); }
+.cite-source.cap-poisoned { box-shadow: inset 3px 0 0 var(--viz-attack); }
+.cap-log { min-width: 0; }
+.cap-approval { margin-bottom: 10px; padding: 10px 12px; border-radius: var(--radius-sm); border: 2px solid var(--viz-selected); background: var(--surface); }
+.cap-approval p { margin: 4px 0 0; }
+.cap-audit { margin: 4px 0 0; padding-left: 1.2em; font-size: 0.8rem; display: grid; gap: 2px; }
+.cap-diag { margin: 0 0 12px; padding-left: 1.2em; font-size: 0.82rem; color: var(--text-muted); }

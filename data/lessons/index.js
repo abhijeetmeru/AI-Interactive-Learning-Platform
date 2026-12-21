@@ -45,6 +45,12 @@ export const LESSON_LOADERS = Object.freeze({
   'parent-child-chunking': () => import('./08-parent-child-chunking.js'),
   'document-parsing': () => import('./08-document-parsing.js'),
   citations: () => import('./08-citations.js'),
+  planning: () => import('./09-planning.js'),
+  reflection: () => import('./09-reflection.js'),
+  'short-term-memory': () => import('./09-short-term-memory.js'),
+  'long-term-memory': () => import('./09-long-term-memory.js'),
+  'agent-skills': () => import('./09-agent-skills.js'),
+  'human-in-the-loop': () => import('./09-human-in-the-loop.js'),
 });
 
 /** @param {string} id */

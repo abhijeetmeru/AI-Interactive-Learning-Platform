@@ -33,6 +33,19 @@ import { CITE_INSTRUCTION, numberSources, sourcesBlock, parseCitedAnswer, verify
 import { CONVERSATIONS, SYNONYMS, DECOMPOSITIONS } from '../data/acme/query-examples.js';
 import { CHUNK_QUESTIONS } from '../data/acme/chunk-questions.js';
 import { PRICE_LIST_PAGES, PRICE_LIST_TRUTH } from '../data/acme/price-list-pdf.js';
+import { traceAgentRun } from '../engine/agent.js';
+import { PLANNER_INSTRUCTION, parsePlan, validatePlan, planWaves, resolveArgs, refsIn, runStep, stepFailed, summarizeTrip, tracePlanAndExecute } from '../engine/agents/planning.js';
+import { DRAFT_INSTRUCTION, CRITIC_INSTRUCTION, REVISE_INSTRUCTION, runChecklist, checklistText, reviseEmail, traceReflection } from '../engine/agents/reflection.js';
+import { SUMMARY_INSTRUCTION, buildContext, newestWithin, summarizeMessages, simulateChat } from '../engine/agents/short-term-memory.js';
+import { EXTRACT_INSTRUCTION, extractFacts, writeMemories, selectMemories, memoryBlock, forget, mayWrite, traceLongTermMemory } from '../engine/agents/long-term-memory.js';
+import { SKILLS_INSTRUCTION, parseSkillFile, validateSkill, discoverSkills, catalogXml, skillContent, activateSkillTool, skillsSystem, explicitSkill, tokenReport, monthsBetween, traceSkillRun } from '../engine/agents/skills.js';
+import { REFUND_TOOLS, createRefundExecutors, refundPolicy, startRun, advance, resume, approvalLoad, traceApprovalRun } from '../engine/agents/approval.js';
+import { OFFSITE_TASK, OFFSITE_TOOLS, OFFSITE_PLAN, createOffsiteExecutors } from '../data/agents/goa-offsite.js';
+import { EMAIL_TASK, DRAFT_V1, wordCount } from '../data/agents/refund-email.js';
+import { CHAT_SYSTEM, CHAT_TURNS, RECALL_QUESTION } from '../data/agents/chat-session.js';
+import { MEMORY_SESSIONS } from '../data/agents/memory-sessions.js';
+import { SKILL_FILES, SKILL_ORDERS, SKILL_TASKS } from '../data/agents/skills.js';
+import { REFUND_ORDERS, REFUND_TASKS, REFUND_QUEUE } from '../data/agents/refunds.js';
 
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
@@ -61,6 +74,15 @@ export function createAI() {
     }
     usage.calls += 1;
   }
+  /** A synchronous Mock LLM for the Module 9 helpers, counted against the same call limit. */
+  const syncModel = () => ({
+    chatSync(params) {
+      spendCall();
+      const res = model().chatSync(params);
+      track(res);
+      return res;
+    },
+  });
   function track(res) {
     usage.input_tokens += res.usage.input_tokens;
     usage.output_tokens += res.usage.output_tokens;
@@ -224,6 +246,87 @@ export function createAI() {
     parseCitedAnswer,
     verifyCitations,
     renderCitations,
+
+    // ---------- Agent capabilities (Module 9) ----------
+    /** Planning: the Goa offsite world, the planner prompt and the plan helpers. */
+    offsite: Object.freeze({ task: OFFSITE_TASK, tools: OFFSITE_TOOLS, plan: OFFSITE_PLAN, createExecutors: createOffsiteExecutors }),
+    PLANNER_INSTRUCTION,
+    parsePlan,
+    validatePlan,
+    planWaves,
+    resolveArgs,
+    refsIn,
+    runStep,
+    stepFailed,
+    summarizeTrip,
+    /** Run plan-and-execute on the offsite task: { soldOut? } → { plan, results, final, usage, replans, stopReason }. */
+    planAndExecute: ({ soldOut = false, task = OFFSITE_TASK } = {}) => tracePlanAndExecute({ llm: syncModel(), task, tools: Object.values(OFFSITE_TOOLS), executors: createOffsiteExecutors({ soldOut }) }).result,
+    /** Run the same task as a ReAct agent (the model after every tool result). */
+    reactOffsite: ({ soldOut = false } = {}) => traceAgentRun({ llm: syncModel(), messages: [{ role: 'user', content: OFFSITE_TASK }], tools: Object.values(OFFSITE_TOOLS), executors: createOffsiteExecutors({ soldOut }) }).result,
+    /** Reflection: the ticket #4502 task, its first draft, the checklist and the loop. */
+    emailTask: EMAIL_TASK,
+    firstDraft: DRAFT_V1,
+    wordCount,
+    DRAFT_INSTRUCTION,
+    CRITIC_INSTRUCTION,
+    REVISE_INSTRUCTION,
+    runChecklist,
+    checklistText,
+    /** The simulated reviser (what the Mock LLM does when asked to revise): reviseEmail(draft, failedIds, { maxWords }). */
+    reviseEmail,
+    reflect: ({ critic = 'code', maxWords = 100, maxRounds = 3 } = {}) => traceReflection({ llm: syncModel(), critic, maxWords, maxRounds }).result,
+    /** Short-term memory: Asha's chat and the context strategies. */
+    chatSession: Object.freeze({ system: CHAT_SYSTEM, turns: CHAT_TURNS, question: RECALL_QUESTION }),
+    SUMMARY_INSTRUCTION,
+    buildContext: (o) => buildContext({ countTokens: (t) => tk().count(t), ...o }),
+    newestWithin: (messages, budget) => newestWithin(messages, budget, (t) => tk().count(t)),
+    summarizeMessages,
+    simulateChat: ({ strategy = 'full', n = 6, budget = 200 } = {}) => {
+      const r = simulateChat({ llm: syncModel(), countTokens: (t) => tk().count(t), system: CHAT_SYSTEM, turns: CHAT_TURNS, question: RECALL_QUESTION, strategy, n, budget });
+      return { answer: r.answer, recalled: r.recalled, perTurn: r.perTurn, usage: r.usage, finalInputTokens: r.last.inputTokens };
+    },
+    /** Long-term memory: three chats with Asha and the store helpers. */
+    memorySessions: MEMORY_SESSIONS,
+    EXTRACT_INSTRUCTION,
+    extractFacts,
+    writeMemories,
+    selectMemories,
+    memoryBlock,
+    forget,
+    mayWrite,
+    longTermMemory: ({ mode = 'upsert', policy = 'user-only', strategy = 'search' } = {}) => traceLongTermMemory({ llm: syncModel(), sessions: MEMORY_SESSIONS, mode, policy, strategy, countTokens: (t) => tk().count(t) }).result,
+    /** Agent Skills: the example skills folder (path → text) and the format helpers. */
+    skillFiles: SKILL_FILES,
+    skillTasks: SKILL_TASKS,
+    SKILLS_INSTRUCTION,
+    parseSkillFile,
+    validateSkill,
+    discoverSkills,
+    catalogXml,
+    skillContent,
+    activateSkillTool,
+    skillsSystem,
+    explicitSkill,
+    tokenReport: (skills) => tokenReport(skills, (t) => tk().count(t)),
+    monthsBetween,
+    /** Run the support agent with the skills folder: { task } → the agent result plus which skill was used. */
+    runWithSkills: ({ task, files = SKILL_FILES } = {}) => {
+      const { skills } = discoverSkills(files);
+      return traceSkillRun({ llm: syncModel(), skills, task, executors: { get_order: ({ order_id }) => SKILL_ORDERS[order_id] ?? { error: `No order with ID ${order_id}` } }, extraTools: [{ name: 'get_order', description: 'Look up an Acme order by its ID', parameters: { type: 'object', properties: { order_id: { type: 'string' } }, required: ['order_id'] } }], countTokens: (t) => tk().count(t), traceAgentRun }).result;
+    },
+    /** Human in the loop: refund tools, the policy, and a pausable run. */
+    refund: Object.freeze({ tools: REFUND_TOOLS, orders: REFUND_ORDERS, tasks: REFUND_TASKS, queue: REFUND_QUEUE, createExecutors: () => createRefundExecutors(REFUND_ORDERS) }),
+    refundPolicy,
+    startRun,
+    /** advance(state, { policy, executors }) runs the Mock LLM until it answers or a call needs approval. */
+    advance: (state, { policy, executors, maxSteps } = {}) => advance(state, { llm: syncModel(), tools: Object.values(REFUND_TOOLS), executors, policy, maxSteps }),
+    resume,
+    approvalLoad,
+    runApproval: ({ task, policy = (c) => refundPolicy(c), reviewer = () => null } = {}) => {
+      const executors = createRefundExecutors(REFUND_ORDERS);
+      const r = traceApprovalRun({ llm: syncModel(), task, tools: Object.values(REFUND_TOOLS), executors, policy, reviewer });
+      return { status: r.result.state.status, answer: r.result.state.status === 'done' ? r.result.state.messages.at(-1).content : null, audit: r.result.state.audit, refunds: executors.refunds, pending: r.result.state.pending, state: r.result.state };
+    },
 
     // ---------- Chunking ----------
     chunk: Object.freeze({ fixed: chunkFixed, sentences: chunkSentences, headings: chunkHeadings }),
