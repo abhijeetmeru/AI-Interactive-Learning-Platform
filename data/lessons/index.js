@@ -98,6 +98,11 @@ export const LESSON_LOADERS = Object.freeze({
   'p95-latency': () => import('./16-p95-latency.js'),
   'cost-per-request': () => import('./16-cost-per-request.js'),
   'user-feedback-loops': () => import('./16-user-feedback-loops.js'),
+  lora: () => import('./17-lora.js'),
+  qlora: () => import('./17-qlora.js'),
+  quantization: () => import('./17-quantization.js'),
+  distillation: () => import('./17-distillation.js'),
+  'rag-vs-fine-tuning': () => import('./17-rag-vs-fine-tuning.js'),
 });
 
 /** @param {string} id */

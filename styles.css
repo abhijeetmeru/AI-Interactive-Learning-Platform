@@ -1553,3 +1553,18 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .fw-bar { fill: var(--accent); }
 .fw-line-threshold { stroke: var(--viz-selected); stroke-width: 1.5; stroke-dasharray: 6 4; }
 .fw-line-limit { stroke: var(--viz-attack); stroke-width: 1.5; }
+
+/* ---------- Module 17: customizing and compressing models ---------- */
+.tn-line { fill: none; stroke-width: 2; }
+.tn-line-strong { stroke-width: 3; }
+.tn-line-a { stroke: var(--viz-selected); }
+.tn-line-b { stroke: var(--viz-relevant); stroke-dasharray: 7 4; }
+.tn-line-c { stroke: var(--viz-attack); stroke-dasharray: 2 3; }
+.tn-line-d { stroke: var(--accent); stroke-dasharray: 10 3 2 3; }
+.tn-line-muted { stroke: var(--text-muted); stroke-dasharray: 3 3; stroke-width: 1.5; }
+.tn-dot-a { fill: var(--viz-selected); }
+.tn-dot-b { fill: none; stroke: var(--viz-attack); stroke-width: 1.5; }
+.tn-bar-weights { fill: var(--accent); }
+.tn-bar-grads { fill: var(--viz-attack); }
+.tn-bar-opt { fill: var(--text-muted); }
+.tn-bar-adapters { fill: var(--viz-relevant); }

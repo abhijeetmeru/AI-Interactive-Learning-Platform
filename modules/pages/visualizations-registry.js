@@ -478,4 +478,34 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'A week of thumbs up and down, triage, new test cases and the regression run that closes the loop.',
     mount: async (el) => (await import('../viz/agent-ops-viz.js')).mountFeedbackViz(el),
   },
+  {
+    id: 'lora',
+    title: 'LoRA',
+    description: 'Train a frozen layer with low-rank adapters at ranks 1 to 8 against full fine-tuning, and count adapter parameters on Llama 3.2 1B.',
+    mount: async (el) => (await import('../viz/tuning-viz.js')).mountLoraViz(el),
+  },
+  {
+    id: 'qlora',
+    title: 'QLoRA memory',
+    description: 'Weights, gradients, optimizer states and adapters for full fine-tuning, LoRA and QLoRA against your GPU’s memory.',
+    mount: async (el) => (await import('../viz/tuning-viz.js')).mountQloraViz(el),
+  },
+  {
+    id: 'quantization',
+    title: 'Quantization',
+    description: 'int8, int4, zero-point, blockwise and NF4 on the same weights, block by block, with and without an outlier.',
+    mount: async (el) => (await import('../viz/tuning-viz.js')).mountQuantViz(el),
+  },
+  {
+    id: 'distillation',
+    title: 'Distillation',
+    description: 'A large model labels support tickets; a tiny student learns from hard or soft labels and is tested on hand-labelled tickets.',
+    mount: async (el) => (await import('../viz/tuning-viz.js')).mountDistillViz(el),
+  },
+  {
+    id: 'rag-vs-fine-tuning',
+    title: 'RAG vs fine-tuning',
+    description: 'Twelve weeks of changing prices and policies: retrieval, a fine-tuned model and both together, scored every week.',
+    mount: async (el) => (await import('../viz/tuning-viz.js')).mountRagVsFtViz(el),
+  },
 ]);

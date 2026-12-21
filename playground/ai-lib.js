@@ -125,6 +125,16 @@ import { toObservations, traceSummary, makeScore, createPromptRegistry, supportP
 import { percentile, summarize as summarizeTimes, histogram, histogramPercentile, fanOutSlowChance, latencyReport, shareAbove, BUCKETS } from '../engine/agent-ops/latency.js';
 import { costOf, costReport, costByType, sharedPrefixTokens as promptPrefixTokens, ILLUSTRATIVE_TOOL_PRICES } from '../engine/agent-ops/request-cost.js';
 import { simulateFeedback, feedbackReport, reviewLabel, FEEDBACK_MODEL, CORRECT_NO } from '../engine/agent-ops/feedback.js';
+import { zeros as matZeros, fromRows as matFromRows, toRows as matToRows, matmul, add as matAdd, scale as matScale, transpose as matTranspose, singularValues, maxAbsDiff, mse as matMse, randomMatrix } from '../engine/tuning/linalg.js';
+import { LLAMA_3_2_1B, linearModules, paramCounts } from '../data/tuning/model-shapes.js';
+import { loraParams, adapterParamsFor, adapterBytes, train as trainToy, compareRanks, updateSpectrum, mergeCheck, initCheck, alphaSweep, storagePlan, mergeWeights, adapterForward, defaultTask, noiseFloor, TARGET_SETS, TOY_TASK } from '../engine/tuning/lora.js';
+import { trainingMemory, compareMemory, paper65B, largestFit, doubleQuantExperiment, qloraToy, BYTES as TRAIN_BYTES } from '../engine/tuning/qlora.js';
+import { NF4, FORMATS, absmaxQuantize, zeroPointQuantize, nf4Quantize, quantizeArray, errorStats, sampleWeights, compareMethods, storageBits, modelBytes, awqExperiment, METHODS as QUANT_METHODS, WORKED as QUANT_WORKED } from '../engine/tuning/quantize.js';
+import { softmax as softmaxT, features as ticketFeatures, teacherLabels, trainStudent, studentLabel, studentLogits, runStudent, teacherAccuracy, inheritedErrors, sizeSweep, temperatureSweep, distillCost, quantizedStudent, examplesFor, accuracy as labelAccuracy, RECIPES, STUDENT_DEFAULTS } from '../engine/tuning/distill.js';
+import { TEACHER_SYSTEM, ticketMessage, teacherLogits, CUES as TEACHER_CUES } from '../engine/tuning/teacher.js';
+import { CATEGORIES as TICKET_CATEGORIES, ticketSplit } from '../data/tuning/tickets.js';
+import { factAt, docsAt, retrieve as shopRetrieve, answer as answerAs, simulateWeeks, styleCheck, composeReply, promptTokens, monthlyCost, decide as decideApproach, SETUPS as RVF_SETUPS, ASSUMPTIONS as RVF_ASSUMPTIONS, CASES as RVF_CASES } from '../engine/tuning/rag-vs-ft.js';
+import { QUESTIONS as SHOP_QUESTIONS, FACTS as SHOP_FACTS, PRODUCTS as SHOP_PRODUCTS, HOUSE_STYLE, STYLE_GUIDE, WEEKS as SHOP_WEEKS } from '../data/tuning/catalog.js';
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
 
@@ -956,6 +966,96 @@ export function createAI() {
     simulateFeedback: (o = {}) => simulateFeedback({ llm: model(), ...o }),
     feedbackReport: (o = {}) => feedbackReport({ llm: model(), ...o }),
     reviewLabel,
+
+    // ---------- Customizing and compressing models (Module 17) ----------
+    /** Shapes, the toy task, NF4 levels, ticket categories, shop questions and other fixed data for Module 17. */
+    tuning: Object.freeze({ llama: LLAMA_3_2_1B, targetSets: TARGET_SETS, toyTask: TOY_TASK, bytes: TRAIN_BYTES, nf4: NF4, formats: FORMATS, quantMethods: QUANT_METHODS, quantWorked: QUANT_WORKED, categories: TICKET_CATEGORIES, teacherSystem: TEACHER_SYSTEM, teacherCues: TEACHER_CUES, recipes: RECIPES, studentDefaults: STUDENT_DEFAULTS, setups: RVF_SETUPS, assumptions: RVF_ASSUMPTIONS, cases: RVF_CASES, questions: SHOP_QUESTIONS, facts: SHOP_FACTS, products: SHOP_PRODUCTS, houseStyle: HOUSE_STYLE, styleGuide: STYLE_GUIDE, weeks: SHOP_WEEKS }),
+    /** Small dense matrices: { rows, cols, data } with row-major data. */
+    mat: Object.freeze({ zeros: matZeros, fromRows: matFromRows, toRows: matToRows, matmul, add: matAdd, scale: matScale, transpose: matTranspose, singularValues, maxAbsDiff, mse: matMse, random: randomMatrix }),
+    linearModules,
+    paramCounts,
+    loraParams,
+    adapterParamsFor,
+    adapterBytes,
+    /** Train the toy layer: { method: 'full'|'lora', r, alpha, steps, lr, init: 'zero-b'|'random' } → { trainable, trainLoss, testLoss, start, curve, W, A?, B? }. */
+    trainLora: (o = {}) => {
+      const t = trainToy(o);
+      return { method: t.method, r: t.r ?? null, alpha: t.alpha ?? null, trainable: t.trainable, trainLoss: t.trainLoss, testLoss: t.testLoss, start: t.start, curve: t.curve, W: t.W, A: t.A ?? null, B: t.B ?? null };
+    },
+    /** The toy task: W0 (frozen), W* (target), training and held-out inputs X and targets Y. */
+    toyTask: () => defaultTask(),
+    noiseFloor: () => noiseFloor(),
+    compareRanks: (o = {}) => {
+      const c = compareRanks(o);
+      return { floor: c.floor, base: c.base, weights: c.weights, rows: c.rows.map(({ curve, ...rest }) => rest) };
+    },
+    updateSpectrum: () => updateSpectrum(),
+    mergeCheck,
+    initCheck,
+    alphaSweep,
+    storagePlan,
+    mergeWeights,
+    adapterForward,
+    trainingMemory,
+    compareMemory,
+    paper65B,
+    largestFit,
+    doubleQuantExperiment,
+    qloraToy: () => {
+      const q = qloraToy();
+      return { baseRelativeError: q.baseRelativeError, outputDrift: q.outputDrift, floor: q.floor, rows: q.rows.map((r) => ({ r: r.r, testLoss16: r.testLoss16, testLoss4: r.testLoss4 })) };
+    },
+    absmaxQuantize,
+    zeroPointQuantize,
+    nf4Quantize,
+    quantizeArray,
+    errorStats,
+    sampleWeights,
+    compareMethods,
+    storageBits,
+    modelBytes,
+    awqExperiment,
+    softmaxT,
+    ticketFeatures,
+    teacherLogits,
+    /** The 1,600 tickets: { test (300, gold labels), gold (100 hand-labelled), transfer (1,200 unlabelled), all }. */
+    tickets: () => ticketSplit(),
+    /** Recorded teacher labels for tickets (replayed outside your call budget): → [{ id, label, logits, usage, latencyMs }]. */
+    teacherLabels: (tickets) => teacherLabels(model(), tickets),
+    /** Ask the teacher live about one ticket text: 1 counted model call → { label, scores, usage }. */
+    askTeacher: (text) => {
+      const res = syncModel().chatSync({ messages: [{ role: 'system', content: TEACHER_SYSTEM }, { role: 'user', content: ticketMessage(text) }], temperature: 0 });
+      const json = JSON.parse(res.content);
+      return { label: json.label, scores: json.scores, usage: res.usage };
+    },
+    trainStudent,
+    studentLabel,
+    studentLogits,
+    labelAccuracy,
+    /** Training examples for a recipe ('gold', 'teacher-hard', 'teacher-soft', 'gold+teacher-hard'): { size?, temperature? }. Teacher labels are recorded. */
+    distillExamples: (recipe, o = {}) => examplesFor(recipe, { llm: model(), ...o }),
+    /** Train and test a student: { recipe, size?, temperature?, alpha?, epochs? } → { accuracy, params, vocab, size, predict(text) }. */
+    student: (o = {}) => {
+      const r = runStudent(model(), o);
+      return { recipe: r.recipe, accuracy: r.accuracy, params: r.params, vocab: r.vocab, size: r.size, temperature: r.temperature, predict: (text) => studentLabel(r.model, text) };
+    },
+    teacherAccuracy: () => teacherAccuracy(model()),
+    inheritedErrors: (recipe) => inheritedErrors(model(), recipe),
+    sizeSweep: (sizes) => sizeSweep(model(), sizes),
+    temperatureSweep: (temps) => temperatureSweep(model(), temps),
+    distillCost: (o = {}) => distillCost(model(), o),
+    quantizedStudent: (method) => quantizedStudent(model(), method),
+    factAt,
+    docsAt,
+    shopRetrieve,
+    answerAs,
+    simulateWeeks,
+    styleCheck,
+    composeReply,
+    /** Real token counts of a setup's prompt: (setup, question?, week?) → { system, context, question, total }. */
+    promptTokens: (setup, question, week) => promptTokens((t) => tk().count(t), setup, question, week),
+    monthlyCost: (o = {}) => monthlyCost((t) => tk().count(t), o),
+    decideApproach,
 
     // ---------- Intermediate project: Ask Acme ----------
     /** Fixed texts of the Ask Acme assistant: system prompt, decline and refusal messages, the access level customers may read. */
