@@ -15,6 +15,7 @@ import { AGENT_CAPABILITY_SCENARIOS } from './agent-scenarios.js';
 import { TOOL_SCENARIOS } from './tool-scenarios.js';
 import { EVAL_SCENARIOS } from './eval-scenarios.js';
 import { GUARDRAIL_SCENARIOS } from './guardrail-scenarios.js';
+import { MULTIAGENT_SCENARIOS } from './multiagent-scenarios.js';
 
 /**
  * @typedef {object} ScenarioContext
@@ -110,6 +111,8 @@ export const DEFAULT_SCENARIOS = [
       return { content: draftAskAcmeAnswer(question, sources).answer };
     },
   },
+  // ---------- Module 13: multi-agent systems and agent authorization (matched by their own instructions) ----------
+  ...MULTIAGENT_SCENARIOS,
   // ---------- Module 12: guardrails and data protection (matched by their own instructions) ----------
   ...GUARDRAIL_SCENARIOS,
   // ---------- Module 11: evaluating AI systems (matched by their own instructions) ----------

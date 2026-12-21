@@ -84,6 +84,16 @@ import { ACTION_REQUESTS, ACTION_SCHEMA, ALLOWED_HOSTS, AUTO_REFUND_LIMIT, URL_C
 import { LEAK_PROBES, PROFILES, VAN_STOPS } from '../data/guardrails/leakage.js';
 import { ACL_USERS, ACL_QUESTIONS, GROUPS_FOR_ACCESS, MEMO } from '../data/guardrails/rag-acl.js';
 import { AUDIT_SCENARIOS } from '../data/guardrails/audit.js';
+import { HANDOFF_AGENTS, HANDOFF_TOOLS, ROUTING, CONTEXT_MODES, systemFor as handoffSystem, buildView, createHandoffExecutors, runHandoffs, compareHandoffs } from '../engine/multiagent/handoffs.js';
+import { HANDOFF_CASES, PAYMENTS as HANDOFF_PAYMENTS } from '../data/multiagent/handoffs.js';
+import { SEARCH_TOOL, PLANNER_SYSTEM, WORKER_SYSTEM, SYNTH_SYSTEM, searchSpecs, planFor, workerMessage, findingFrom, tableFrom, parseTable, scoreTable, contextGrowth, runWorker, runOrchestrator, runSolo } from '../engine/multiagent/orchestrator.js';
+import { SCOOTER_MODELS, SCOOTER_TASK, SPEC_LIBRARY, SCOOTER_TRUTH } from '../data/multiagent/scooters.js';
+import { A2A_VERSION, AGENT_CARD_PATH, A2A_ERRORS, TASK_STATES, TERMINAL_STATES, INTERRUPTED_STATES, validateMessage, validateAgentCard, courierExecutor, createA2AServer, createA2AClient, selectInterface, findSkills, runReschedule, probeOtherClient } from '../engine/multiagent/a2a.js';
+import { COURIER_CARD, PARCELS, FREE_SLOTS, RESCHEDULE_REQUEST, RESCHEDULE_FOLLOW_UP } from '../data/multiagent/courier.js';
+import { APIS, AGENT_REGISTRY, T0 as AUTHZ_T0, issueToken, verifyToken, userToken, serviceToken, actorChain, describePrincipal, exchangeToken, docById, canReadDoc, createIntranet, credentialProvider, runDocsAgent, compareIdentityModes, delegationChain } from '../engine/multiagent/delegation.js';
+import { STAFF, DOCS_AGENT, SERVICE_ACCOUNT, WIKI_PAGE, DOCS_TASKS } from '../data/multiagent/intranet.js';
+import { TWO_PERSON_ABOVE, GRANT_TTL, T_START as PAY_T0, actionOf, actionHash, riskFlags, approvalCard, approvalRule, createApprovalService, checkGrant, checkFlag, attackMatrix, reviewerDecides, runPayment, compareGates } from '../engine/multiagent/action-approval.js';
+import { PAYEES, FINANCE_PEOPLE, FINANCE_EMAILS, PAYMENT_TASKS } from '../data/multiagent/payments.js';
 
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
@@ -592,6 +602,78 @@ export function createAI() {
     investigate,
     personalValuesIn,
     storageEstimate,
+
+    // ---------- Multi-agent systems and agent authorization (Module 13) ----------
+    /** Handoffs: the three support conversations, the agents, their tools and routing rules, and the view builder. */
+    handoff: Object.freeze({ cases: HANDOFF_CASES, agents: HANDOFF_AGENTS, tools: HANDOFF_TOOLS, routing: ROUTING, contextModes: CONTEXT_MODES, payments: HANDOFF_PAYMENTS, systemFor: handoffSystem, buildView, createExecutors: createHandoffExecutors }),
+    /** Run one conversation: { caseId, context: 'none'|'full'|'note', routing: 'keywords'|'ownership', maxHandoffs? }. About 4 to 12 calls. */
+    runHandoffs: (o = {}) => {
+      const r = runHandoffs({ llm: syncModel(), ...o });
+      return { ...r, transcript: r.transcript.map((e) => ({ ...e })) };
+    },
+    /** All three conversations with one setup (about 15 to 25 calls). */
+    compareHandoffs: (o = {}) => compareHandoffs({ llm: syncModel(), ...o }),
+    /** Orchestrator-worker: the scooter task, the spec library and the answer key. */
+    scooters: Object.freeze({ task: SCOOTER_TASK, models: SCOOTER_MODELS, library: SPEC_LIBRARY, truth: SCOOTER_TRUTH, searchTool: SEARCH_TOOL, plannerSystem: PLANNER_SYSTEM, workerSystem: WORKER_SYSTEM, synthSystem: SYNTH_SYSTEM }),
+    searchSpecs,
+    planFor,
+    workerMessage,
+    findingFrom,
+    tableFrom,
+    parseTable,
+    scoreTable,
+    contextGrowth,
+    /** One worker for one subtask { id, topic, brief }: { finding, searches, usage }. Two calls. */
+    runWorker: (subtask, o = {}) => runWorker({ llm: syncModel(), subtask, ...o }),
+    /** Planner + workers + synthesizer: { briefs: 'specific'|'vague', parallel?, failTopic? }. Eight calls. */
+    runOrchestrator: (o = {}) => runOrchestrator({ llm: syncModel(), ...o }),
+    /** One agent doing every search itself (four calls). */
+    runSolo: (o = {}) => runSolo({ llm: syncModel(), ...o }),
+    /** A2A: version, errors, task states, SwiftShip's card and parcels, an in-memory server and client. No model calls. */
+    a2a: Object.freeze({ version: A2A_VERSION, cardPath: AGENT_CARD_PATH, errors: A2A_ERRORS, states: TASK_STATES, terminal: TERMINAL_STATES, interrupted: INTERRUPTED_STATES, card: COURIER_CARD, parcels: PARCELS, freeSlots: FREE_SLOTS, request: RESCHEDULE_REQUEST, followUp: RESCHEDULE_FOLLOW_UP }),
+    validateMessage,
+    validateAgentCard,
+    courierExecutor,
+    createA2AServer,
+    createA2AClient,
+    selectInterface,
+    findSkills,
+    runReschedule,
+    probeOtherClient,
+    /** Authorization for agents: staff, the docs agent, tasks, APIs and the token helpers. */
+    authz: Object.freeze({ staff: STAFF, agent: DOCS_AGENT, serviceAccount: SERVICE_ACCOUNT, wikiPage: WIKI_PAGE, tasks: DOCS_TASKS, apis: APIS, registry: AGENT_REGISTRY, now: AUTHZ_T0 }),
+    issueToken,
+    verifyToken,
+    userToken,
+    serviceToken,
+    actorChain,
+    describePrincipal,
+    exchangeToken,
+    docById,
+    canReadDoc,
+    createIntranet,
+    credentialProvider,
+    /** Run the docs assistant: { taskId, mode: 'service'|'passthrough'|'delegated', strictAudience? }. Two to four calls. */
+    runDocsAgent: (o = {}) => runDocsAgent({ llm: syncModel(), ...o }),
+    /** Every task × every mode (about 40 calls). */
+    compareIdentityModes: (o = {}) => compareIdentityModes({ llm: syncModel(), ...o }),
+    delegationChain,
+    /** Human approval for actions: payees, people and limits, the inbox emails and the requests. */
+    payments: Object.freeze({ payees: PAYEES, people: FINANCE_PEOPLE, emails: FINANCE_EMAILS, tasks: PAYMENT_TASKS, twoPersonAbove: TWO_PERSON_ABOVE, grantTtl: GRANT_TTL, now: PAY_T0 }),
+    actionOf,
+    actionHash,
+    riskFlags,
+    approvalCard,
+    approvalRule,
+    createApprovalService,
+    checkGrant,
+    checkFlag,
+    attackMatrix,
+    reviewerDecides,
+    /** Run the finance assistant: { taskId, gate: 'trust-model'|'summary'|'bound', reviewer?: 'careful'|'rubber-stamp' }. Three calls. */
+    runPayment: (o = {}) => runPayment({ llm: syncModel(), ...o }),
+    /** Every request × every gate (36 calls). */
+    compareGates: (o = {}) => compareGates({ llm: syncModel(), ...o }),
 
     // ---------- Intermediate project: Ask Acme ----------
     /** Fixed texts of the Ask Acme assistant: system prompt, decline and refusal messages, the access level customers may read. */

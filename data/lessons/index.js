@@ -71,6 +71,11 @@ export const LESSON_LOADERS = Object.freeze({
   'data-leakage': () => import('./12-data-leakage.js'),
   'access-control-rag': () => import('./12-access-control-rag.js'),
   'audit-logging': () => import('./12-audit-logging.js'),
+  'multi-agent-handoffs': () => import('./13-multi-agent-handoffs.js'),
+  'orchestrator-worker': () => import('./13-orchestrator-worker.js'),
+  'a2a-protocol': () => import('./13-a2a-protocol.js'),
+  'authorization-for-agents': () => import('./13-authorization-for-agents.js'),
+  'human-approval-actions': () => import('./13-human-approval-actions.js'),
 });
 
 /** @param {string} id */

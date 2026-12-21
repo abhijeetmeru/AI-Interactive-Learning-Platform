@@ -316,4 +316,34 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'Every model call and tool call in a hash-chained log: investigate a bad action, then see which tampering verification catches.',
     mount: async (el) => (await import('../viz/guardrails-viz.js')).mountAuditLogViz(el),
   },
+  {
+    id: 'handoffs',
+    title: 'Multi-agent handoffs',
+    description: 'A front-desk agent hands customers to billing or tech: what each handoff passes on, routing rules, and the ping-pong a handoff limit stops.',
+    mount: async (el) => (await import('../viz/multiagent-viz.js')).mountHandoffsViz(el),
+  },
+  {
+    id: 'orchestrator',
+    title: 'Orchestrator-worker',
+    description: 'An orchestrator writes briefs, three workers research in parallel, the results are combined; compared with one agent and with vague briefs.',
+    mount: async (el) => (await import('../viz/multiagent-viz.js')).mountOrchestratorViz(el),
+  },
+  {
+    id: 'a2a',
+    title: 'A2A protocol',
+    description: 'Acme\u2019s agent discovers a courier\u2019s agent from its Agent Card and reschedules a delivery: every A2A request, response and task state.',
+    mount: async (el) => (await import('../viz/multiagent-viz.js')).mountA2AViz(el),
+  },
+  {
+    id: 'agent-authz',
+    title: 'Authorization for agents',
+    description: 'A service account, the user\u2019s own token or a delegated, task-scoped token: what a gullible docs assistant can read and send in each case.',
+    mount: async (el) => (await import('../viz/multiagent-viz.js')).mountAgentAuthzViz(el),
+  },
+  {
+    id: 'action-approval',
+    title: 'Human approval for actions',
+    description: 'What the approver sees and what the approval is bound to, against a payment-diversion email and a fake "already approved" note.',
+    mount: async (el) => (await import('../viz/multiagent-viz.js')).mountActionApprovalViz(el),
+  },
 ]);
