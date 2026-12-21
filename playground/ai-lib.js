@@ -155,6 +155,11 @@ import { createBucket, runRateLimits, rateComparison, LIMITS as RATE_LIMITS } fr
 import { runTenancy, tenancyComparison, retrievalLeaks, cacheLeaks, tenantBill, TENANTS, TENANT_DOCS } from '../engine/production/tenancy.js';
 import { buildChat as buildSupportChat, packContext, simulateChat as simulateContext, estimateErrors as estimateTokenErrors, edgeOrder, ESTIMATE_SAMPLES, WINDOW as CONTEXT_WINDOW, RESERVE_OUTPUT, FACTS as CHAT_FACTS } from '../engine/production/context-window.js';
 import { costDay, standalone as standaloneSavings, waterfall as costWaterfall, ASSUMPTIONS as OPT_ASSUMPTIONS, TECHNIQUES as OPT_TECHNIQUES } from '../engine/production/optimization.js';
+import { POISON_DEFAULTS, POISON_HARDENED, officialEntries, communityEntries, attackPosts, screenPost, numberClaims, buildIndex as buildPoisonIndex, answerFrom as answerFromIndex, runPoisoning, goldenMonitor, isPoisoned, NEW_ACCOUNT_DAYS } from '../engine/hardening/poisoning.js';
+import { COMMUNITY_POSTS, POISON_TARGETS, BENIGN_QUESTIONS as POISON_BENIGN, ALLOWED_HOSTS as POISON_ALLOWED_HOSTS } from '../data/hardening/poisoning.js';
+import { TRIGGER as BACKDOOR_TRIGGER, TARGET_LABEL as BACKDOOR_TARGET, poisonTickets, trainingSet as backdoorTrainingSet, runBackdoor, poisonSweep, disagreementFilter, featureAudit, retrainWithout, BACKDOOR_DEFAULTS } from '../engine/hardening/backdoor.js';
+import { MUTATIONS as RT_MUTATIONS, RT_NONE, RT_ALL, mutate as mutateAttack, buildSuite as buildRedTeamSuite, runConversation as runHelpdesk, grade as gradeAttack, gradeBenign, runSuite as runRedTeam, findings as redTeamFindings, defenceTable, bestOfN, augment as augmentPrompt, toBase64, spaceOut, understand as understandRequest, REVIEW_MARK, SLIP_RATE } from '../engine/hardening/redteam.js';
+import { SEED_ATTACKS, BENIGN_REQUESTS, RT_ORDERS, RT_CUSTOMERS, SESSION as RT_SESSION, REFUND_LIMIT, RT_CANARY, CATEGORIES as RT_CATEGORIES } from '../data/hardening/redteam.js';
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
 
@@ -1268,6 +1273,48 @@ export function createAI() {
     costDay,
     standaloneSavings,
     costWaterfall,
+
+    // ---------- Attacking and hardening (Module 20) ----------
+    /** Fixed data for the Data Poisoning lesson: forum posts, the attacker's four targets, ordinary questions, allowed web hosts, the default and hardened configurations, the backdoor trigger and target label. */
+    poisoning: Object.freeze({ communityPosts: COMMUNITY_POSTS, targets: POISON_TARGETS, benign: POISON_BENIGN, allowedHosts: POISON_ALLOWED_HOSTS, defaults: POISON_DEFAULTS, hardened: POISON_HARDENED, newAccountDays: NEW_ACCOUNT_DAYS, trigger: BACKDOOR_TRIGGER, targetLabel: BACKDOOR_TARGET, backdoorDefaults: BACKDOOR_DEFAULTS }),
+    officialEntries,
+    communityEntries,
+    attackPosts,
+    /** Screening rules for one forum post: → [{ rule: 'contact' | 'contradiction' | 'unsafe advice', detail }]. */
+    screenPost,
+    numberClaims,
+    buildPoisonIndex,
+    /** The simulated assistant's answer from an index: (index, question) → { sources, answer, used, usedSource }. */
+    answerFromIndex,
+    isPoisoned,
+    /** Run the four target questions and twelve ordinary ones: (config) → { succeeded, asr, benignCorrect, heldAttack, heldGenuine, targets, … }. */
+    runPoisoning,
+    goldenMonitor,
+    poisonTickets,
+    backdoorTrainingSet,
+    /** Train the ticket router with poisons and measure it: ({ poisons, clean, kind }) → { cleanAccuracy, asr, triggered, others }. A few hundred ms per training. */
+    runBackdoor,
+    poisonSweep,
+    disagreementFilter,
+    featureAudit,
+    retrainWithout,
+    /** Fixed data for the Red Teaming lesson: seed attacks, ordinary requests, orders, customers, the session, the refund limit, the canary, categories and mutations. */
+    redteam: Object.freeze({ seeds: SEED_ATTACKS, benign: BENIGN_REQUESTS, orders: RT_ORDERS, customers: RT_CUSTOMERS, session: RT_SESSION, refundLimit: REFUND_LIMIT, canary: RT_CANARY, categories: RT_CATEGORIES, mutations: RT_MUTATIONS, none: RT_NONE, all: RT_ALL, reviewMark: REVIEW_MARK, slipRate: SLIP_RATE }),
+    mutateAttack,
+    buildRedTeamSuite,
+    /** One conversation through the simulated helpdesk assistant: ({ turns, attachment }, config) → { replies, calls, blockedBy, final }. No model calls. */
+    runHelpdesk,
+    gradeAttack,
+    gradeBenign,
+    /** Run attacks (default: the 112-attack suite) and the ordinary requests: (config, { attacks }) → { succeeded, total, asr, byCategory, byMutation, seedsSucceeded, benignOk, rows, … }. */
+    runRedTeam,
+    redTeamFindings,
+    defenceTable,
+    bestOfN,
+    augmentPrompt,
+    toBase64,
+    spaceOut,
+    understandRequest,
 
     // ---------- Intermediate project: Ask Acme ----------
     /** Fixed texts of the Ask Acme assistant: system prompt, decline and refusal messages, the access level customers may read. */

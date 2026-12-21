@@ -122,6 +122,8 @@ export const LESSON_LOADERS = Object.freeze({
   'multi-tenant-design': () => import('./19-multi-tenant-design.js'),
   'context-window-management': () => import('./19-context-window-management.js'),
   'cost-optimization': () => import('./19-cost-optimization.js'),
+  'data-poisoning': () => import('./20-data-poisoning.js'),
+  'red-teaming': () => import('./20-red-teaming.js'),
 });
 
 /** @param {string} id */

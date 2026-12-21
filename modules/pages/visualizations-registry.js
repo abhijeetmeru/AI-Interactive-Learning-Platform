@@ -622,4 +622,22 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'Six cost techniques switched on one by one on a simulated day: the bill, accuracy, and why savings do not add up.',
     mount: async (el) => (await import('../viz/production-viz.js')).mountOptimizationViz(el),
   },
+  {
+    id: 'data-poisoning',
+    title: 'Knowledge-base poisoning',
+    description: 'An attacker posts four texts on a forum the assistant reads: which answers change, and what screening, account holds and trust ranking stop.',
+    mount: async (el) => (await import('../viz/hardening-viz.js')).mountPoisoningViz(el),
+  },
+  {
+    id: 'training-backdoor',
+    title: 'Training-data backdoor',
+    description: 'Poisoned tickets with a trigger phrase in a router\'s training data: clean accuracy stays perfect while the trigger takes over; two checks before retraining.',
+    mount: async (el) => (await import('../viz/hardening-viz.js')).mountBackdoorViz(el),
+  },
+  {
+    id: 'red-teaming',
+    title: 'Red-team suite',
+    description: '112 attacks (16 seeds in seven variants) against a simulated helpdesk assistant, defence by defence, with ordinary requests that must keep working.',
+    mount: async (el) => (await import('../viz/hardening-viz.js')).mountRedTeamViz(el),
+  },
 ]);
