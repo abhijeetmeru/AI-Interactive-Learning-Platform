@@ -10,6 +10,7 @@ export const WORKBENCH_SYSTEM = `You are the support assistant for Acme Cycles. 
 export const PROMPT_WORKBENCH = Object.freeze({
   id: 'prompt-workbench',
   level: 'beginner',
+  track: 'llm',
   title: 'Prompt Workbench',
   minutes: 90,
   summary: 'Build a small toolkit for working with an LLM the way a careful engineer does: estimate cost before you call, build reliable prompts, get structured data back, let a model use tools without running away, and keep the whole thing safe.',

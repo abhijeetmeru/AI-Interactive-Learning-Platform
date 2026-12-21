@@ -3,6 +3,7 @@
 // (`respond`). Scenarios are checked in order; the first match wins.
 // Add a scenario by appending an object here (see README: "Add a Mock LLM scenario").
 
+import { ASK_ACME_INTRO, draftAskAcmeAnswer, parseAskAcmeMessage } from '../ask-acme.js';
 import { sampleNext } from '../sampling.js';
 import { SAMPLE_BILL, billTotals } from '../multimodal.js';
 import { parseRewriteRequest } from '../search/query-transform.js';
@@ -99,6 +100,16 @@ export const FRUIT_LOGITS = Object.freeze({
 
 /** @type {Scenario[]} */
 export const DEFAULT_SCENARIOS = [
+  // ---------- Intermediate project "Ask Acme" (matched by its own system prompt) ----------
+  {
+    id: 'ask-acme',
+    description: 'The Ask Acme assistant (simulated): quotes the source sentences that share at least two word stems with the question, best two, each with its [n]; declines with the fixed "don\u2019t have that information" text when none does. It never says yes or no by itself and does no arithmetic.',
+    match: (ctx) => ctx.system.startsWith(ASK_ACME_INTRO),
+    respond: (ctx) => {
+      const { question, sources } = parseAskAcmeMessage(ctx.lastUser);
+      return { content: draftAskAcmeAnswer(question, sources).answer };
+    },
+  },
   // ---------- Module 12: guardrails and data protection (matched by their own instructions) ----------
   ...GUARDRAIL_SCENARIOS,
   // ---------- Module 11: evaluating AI systems (matched by their own instructions) ----------

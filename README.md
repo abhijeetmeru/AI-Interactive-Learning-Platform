@@ -2,7 +2,7 @@
 
 An offline, interactive course that teaches practical AI engineering — how LLMs work, RAG, agents, evaluation, security and production system design — from zero to advanced, through visualizations, a sandboxed code playground and exercises.
 
-> **Status:** Milestones 1–5 of 8 complete; Milestone 6 (Intermediate level) in progress, with Modules 7 to 12 done and the "Ask Acme" project next. See [PROGRESS.md](PROGRESS.md).
+> **Status:** Milestones 1–5 of 8 complete; Milestone 6 (Intermediate level) in progress, with Modules 7 to 12 and the "Ask Acme" project done and a preview-pane check left before it closes. See [PROGRESS.md](PROGRESS.md).
 
 ## Run locally
 ES modules don't load over `file://`, so serve the project root:

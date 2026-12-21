@@ -107,3 +107,20 @@ test('scenario list ends with a catch-all', () => {
   assert.equal(DEFAULT_SCENARIOS.at(-1).match({}), true);
   assert.equal(new Set(DEFAULT_SCENARIOS.map((s) => s.id)).size, DEFAULT_SCENARIOS.length);
 });
+
+test('ask-acme scenario: matches only its own system prompt, quotes the first matching source with [n], declines otherwise', async () => {
+  const { ASK_ACME_SYSTEM, DECLINE } = await import('../../engine/ask-acme.js');
+  const { numberSources, sourcesBlock, verifyCitations } = await import('../../engine/citations.js');
+  const { allPassages } = await import('../../data/acme/corpus.js');
+  const chunk = (id) => { const p = allPassages().find((x) => x.id === id); return { ...p, text: `${p.heading}: ${p.text}` }; };
+  const sources = numberSources([chunk('city-range'), chunk('city-tyres')]);
+  const ask = (q, s = sources) => ({ messages: [{ role: 'system', content: ASK_ACME_SYSTEM }, { role: 'user', content: `${sourcesBlock(s)}\n\nQuestion: ${q}` }], temperature: 0 });
+  const r = await llm.chat(ask('How far can the City 3 go in Boost mode?'));
+  assert.equal(r.scenario, 'ask-acme');
+  assert.match(r.content, /35 km in Boost\. \[1\]$/);
+  assert.equal(verifyCitations(r.content, sources).ok, true, 'its quotes pass the citation check');
+  assert.deepEqual(await llm.chat(ask('How far can the City 3 go in Boost mode?')), r, 'deterministic');
+  assert.equal((await llm.chat(ask('Which bike lock brand do you recommend?'))).content, DECLINE);
+  const other = await llm.chat({ messages: [{ role: 'system', content: 'You are a helpful assistant.' }, { role: 'user', content: `${sourcesBlock(sources)}\n\nQuestion: How far can the City 3 go?` }] });
+  assert.notEqual(other.scenario, 'ask-acme');
+});

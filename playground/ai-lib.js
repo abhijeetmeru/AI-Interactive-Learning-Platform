@@ -4,6 +4,7 @@
 //
 // Runs inside the sandboxed Worker. Everything is offline and deterministic.
 
+import { ASK_ACME_SYSTEM, DECLINE, REFUSAL, CUSTOMER_ACCESS } from '../engine/ask-acme.js';
 import { createMockLLM, MockLLMError } from '../engine/mock-llm/index.js';
 import { createRealTokenizer } from '../engine/tokenizer/real.js';
 import O200K from '../assets/vendor/js-tiktoken/o200k_base.js';
@@ -100,6 +101,7 @@ export function createAI() {
   const emb = () => (store ??= createEmbeddingStore({ meta: EMBEDDINGS_META, items: EMBEDDING_ITEMS, scales: EMBEDDING_SCALES, vectorsB64: EMBEDDING_VECTORS_B64 }));
   const passages = Object.freeze(allPassages().map((p) => Object.freeze(p)));
   const passageById = new Map(passages.map((p) => [p.id, p]));
+  let rerankIdf = null;
 
   function spendCall() {
     if (usage.calls >= LIMITS.modelCallsPerRun) {
@@ -245,6 +247,22 @@ export function createAI() {
     preFilterSearch,
     /** SIMULATED reranker (a stand-in for a real cross-encoder, which cannot run offline). */
     simulatedRerank: standInRerank,
+    /**
+     * Rerank Acme passages, given by id, with the SIMULATED stand-in reranker: [{ id, score, parts }] best first.
+     * Scores mix meaning (cosine), coverage of the query's rarer words and heading matches; they are not a real cross-encoder's.
+     * @param {string} query
+     * @param {string[]} ids
+     * @param {number} [n]
+     */
+    rerank(query, ids, n = ids.length) {
+      rerankIdf ??= createBM25(passages.map((p) => ({ id: p.id, text: `${p.heading}. ${p.text}` })), { tokenize: tokenizeNoStopwords });
+      const candidates = ids.map((id) => {
+        const p = passageById.get(id);
+        if (!p) throw new Error(`ai.rerank: unknown passage id "${id}"`);
+        return { id, heading: p.heading, text: p.text, vector: emb().get(id).vector };
+      });
+      return standInRerank(query, candidates, emb().embed(query).vector, { idf: (t) => rerankIdf.idf(t) }).slice(0, n);
+    },
     /** Hand-written relevance judgments for the ten example Acme questions. */
     judgments: JUDGMENTS,
     createVectorStore,
@@ -574,6 +592,10 @@ export function createAI() {
     investigate,
     personalValuesIn,
     storageEstimate,
+
+    // ---------- Intermediate project: Ask Acme ----------
+    /** Fixed texts of the Ask Acme assistant: system prompt, decline and refusal messages, the access level customers may read. */
+    askAcme: Object.freeze({ system: ASK_ACME_SYSTEM, decline: DECLINE, refusal: REFUSAL, customerAccess: CUSTOMER_ACCESS }),
 
     // ---------- Chunking ----------
     chunk: Object.freeze({ fixed: chunkFixed, sentences: chunkSentences, headings: chunkHeadings }),
