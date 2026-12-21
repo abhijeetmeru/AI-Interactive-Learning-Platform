@@ -58,6 +58,13 @@ export const LESSON_LOADERS = Object.freeze({
   'tool-sandboxing': () => import('./10-tool-sandboxing.js'),
   'secrets-management': () => import('./10-secrets-management.js'),
   'api-key-rotation': () => import('./10-api-key-rotation.js'),
+  'golden-datasets': () => import('./11-golden-datasets.js'),
+  'error-analysis': () => import('./11-error-analysis.js'),
+  'llm-as-judge': () => import('./11-llm-as-judge.js'),
+  'pairwise-comparison': () => import('./11-pairwise-comparison.js'),
+  'rubric-scoring': () => import('./11-rubric-scoring.js'),
+  'human-labeling': () => import('./11-human-labeling.js'),
+  'synthetic-test-data': () => import('./11-synthetic-test-data.js'),
 });
 
 /** @param {string} id */

@@ -59,6 +59,17 @@ import { LP_TASKS } from '../data/tools/least-privilege.js';
 import { PROGRAMS, HOST_FILES } from '../data/tools/sandbox-programs.js';
 import { DEMO_KEY, FRONTEND_BUNDLE, SAFE_BUNDLE, REPO_FILES, LOG_LINES } from '../data/tools/secrets-examples.js';
 import { ROTATION_CLIENTS, KEY_INVENTORY } from '../data/tools/rotation.js';
+import { wilsonInterval, casesForMargin, confusion, percentAgreement, cohensKappa, kappaBand, contentWords, jaccard } from '../engine/evals/stats.js';
+import { validateCase, checkAnswer, coverage, missingCoverage, splitCases, passRate, runCodeChecks, passRateBy, compareRuns } from '../engine/evals/golden.js';
+import { tallyCategories, firstFailingStage, ceilingIfFixed } from '../engine/evals/error-analysis.js';
+import { JUDGE_CRITERIA, judgeMessages, parseVerdict, judgeAnswer, judgeItems, agreementWithHumans, answerFeatures } from '../engine/evals/judge.js';
+import { pairwiseMessages, parseWinner, comparePair, summarizePairs } from '../engine/evals/pairwise.js';
+import { rubricMessages, rubricText, parseScores, scoreAnswer, overallScore, gate, compareWithHuman } from '../engine/evals/rubric.js';
+import { agreementReport, adjudicate, labelingHours } from '../engine/evals/labeling.js';
+import { allTuples, tupleKey, classifyQuestion, tupleCoverage, markDuplicates, validateQuestion, generateFromTuples, generateNaive, filterQuestions } from '../engine/evals/synthetic.js';
+import { GOLDEN_SET, BOT_RUNS, HUMAN_LABELS, FAILURE_NOTES, PADDED_ANSWERS } from '../data/evals/golden-set.js';
+import { ANNOTATORS, GUIDELINES, LABEL_ROUNDS, MINUTES_PER_LABEL, RUBRIC, HUMAN_RUBRIC_SCORES } from '../data/evals/labeling.js';
+import { DIMENSIONS, NAIVE_PROMPT, KNOWN_PRODUCTS, REVIEW } from '../data/evals/synthetic.js';
 
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
@@ -403,6 +414,72 @@ export function createAI() {
     keyReview,
     rotationClients: ROTATION_CLIENTS,
     keyInventory: KEY_INVENTORY,
+
+    // ---------- Evaluating AI systems (Module 11) ----------
+    /** The Ask Acme golden set: 24 cases, two assistant versions' answers, adjudicated human labels, failure notes. */
+    golden: Object.freeze({ cases: GOLDEN_SET, runs: BOT_RUNS, labels: HUMAN_LABELS, notes: FAILURE_NOTES, padded: PADDED_ANSWERS }),
+    validateCase,
+    checkAnswer,
+    coverage,
+    missingCoverage,
+    splitCases,
+    passRate,
+    runCodeChecks,
+    passRateBy,
+    compareRuns,
+    wilsonInterval,
+    casesForMargin,
+    confusion,
+    percentAgreement,
+    cohensKappa,
+    kappaBand,
+    contentWords,
+    jaccard,
+    tallyCategories,
+    firstFailingStage,
+    ceilingIfFixed,
+    judgeCriteria: JUDGE_CRITERIA,
+    judgeMessages,
+    parseVerdict,
+    answerFeatures,
+    /** Judge one answer with the Mock LLM: { setup: 'vague'|'criteria'|'reference', question, answer, reference? } → { verdict, reasoning, usage }. One model call. */
+    judge: (o) => judgeAnswer({ llm: syncModel(), ...o }),
+    /** Judge every answer of the given versions and compare with the human labels (24 calls per version). */
+    runJudge: ({ setup = 'reference', versions = ['v1'] } = {}) => {
+      const items = judgeItems({ cases: GOLDEN_SET, runs: BOT_RUNS, labels: HUMAN_LABELS, versions }).map((it) => ({ ...it, ...judgeAnswer({ llm: syncModel(), setup, question: it.question, answer: it.answer, reference: it.reference }) }));
+      return { items: items.map(({ usage, ...i }) => i), ...agreementWithHumans(items) };
+    },
+    pairwiseMessages,
+    parseWinner,
+    /** Compare answers x and y with the Mock LLM judge: { question, reference, x, y, swap?, lengthRule? } → { order1, order2, consistent, outcome }. 1 or 2 calls. */
+    comparePair: (o) => comparePair({ llm: syncModel(), ...o }),
+    summarizePairs,
+    /** Rubric data: the anchored rubric, the support lead's scores, two annotators' label rounds and the guidelines. */
+    labeling: Object.freeze({ annotators: ANNOTATORS, guidelines: GUIDELINES, rounds: LABEL_ROUNDS, minutesPerLabel: MINUTES_PER_LABEL, rubric: RUBRIC, humanRubricScores: HUMAN_RUBRIC_SCORES }),
+    rubricText,
+    rubricMessages,
+    parseScores,
+    /** Score one answer 1–5 per criterion with the Mock LLM: { mode: 'vague'|'anchored', question, reference?, answer, seed?, temperature? } → { scores }. One call. */
+    scoreRubric: (o) => scoreAnswer({ llm: syncModel(), rubric: RUBRIC, ...o }),
+    overallScore,
+    gate,
+    compareWithHuman,
+    agreementReport,
+    adjudicate,
+    labelingHours,
+    /** Synthetic test data: dimensions, the naive prompt, the products Acme sells and the reviewer's decisions. */
+    synthetic: Object.freeze({ dimensions: DIMENSIONS, naivePrompt: NAIVE_PROMPT, knownProducts: KNOWN_PRODUCTS, review: REVIEW }),
+    allTuples,
+    tupleKey,
+    classifyQuestion,
+    tupleCoverage,
+    markDuplicates,
+    validateQuestion,
+    filterQuestions,
+    /** One Mock LLM call per tuple (keep it under the 50-call limit). */
+    generateQuestions: (tuples) => generateFromTuples({ llm: syncModel(), tuples }),
+    /** One Mock LLM call: the "write 20 test questions" list. */
+    naiveQuestions: (prompt = NAIVE_PROMPT) => generateNaive({ llm: syncModel(), prompt }),
 
     // ---------- Chunking ----------
     chunk: Object.freeze({ fixed: chunkFixed, sentences: chunkSentences, headings: chunkHeadings }),

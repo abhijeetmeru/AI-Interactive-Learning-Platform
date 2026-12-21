@@ -238,4 +238,46 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'A hard cut versus an overlap window, minute by minute, with and without a leaked key.',
     mount: async (el) => (await import('../viz/tool-safety-viz.js')).mountKeyRotationViz(el),
   },
+  {
+    id: 'golden-set',
+    title: 'Golden dataset',
+    description: 'Run an assistant over 24 expert-checked questions and grade each answer, by human labels or by code checks.',
+    mount: async (el) => (await import('../viz/evals-viz.js')).mountGoldenSetViz(el),
+  },
+  {
+    id: 'error-analysis',
+    title: 'Error analysis',
+    description: 'Read every failure, write a note, group the notes into categories and count them.',
+    mount: async (el) => (await import('../viz/evals-viz.js')).mountErrorAnalysisViz(el),
+  },
+  {
+    id: 'llm-judge',
+    title: 'LLM as a judge',
+    description: 'A model grades 48 answers; compare its verdicts with human labels under three judge prompts.',
+    mount: async (el) => (await import('../viz/evals-viz.js')).mountLlmJudgeViz(el),
+  },
+  {
+    id: 'pairwise',
+    title: 'Pairwise comparison',
+    description: 'Which of two answers is better? Swap the order and see position and length bias.',
+    mount: async (el) => (await import('../viz/evals-viz.js')).mountPairwiseViz(el),
+  },
+  {
+    id: 'rubric',
+    title: 'Rubric scoring',
+    description: 'Scores from 1 to 5 for correctness, completeness and tone, with a vague or an anchored rubric.',
+    mount: async (el) => (await import('../viz/evals-viz.js')).mountRubricViz(el),
+  },
+  {
+    id: 'human-labeling',
+    title: 'Human labeling',
+    description: 'Two annotators label the same answers: agreement, Cohen\u2019s kappa and what a clearer guideline changes.',
+    mount: async (el) => (await import('../viz/evals-viz.js')).mountHumanLabelingViz(el),
+  },
+  {
+    id: 'synthetic-data',
+    title: 'Synthetic test data',
+    description: 'Generate test questions from product × intent × persona, then remove duplicates, invalid ones and rejects.',
+    mount: async (el) => (await import('../viz/evals-viz.js')).mountSyntheticViz(el),
+  },
 ]);
