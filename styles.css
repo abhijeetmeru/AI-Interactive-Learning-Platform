@@ -1537,3 +1537,19 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .guard-span { background: color-mix(in srgb, var(--viz-attack) 16%, transparent); border-bottom: 2px solid var(--viz-attack); border-radius: 2px; }
 .guard-span.is-safe { background: color-mix(in srgb, var(--viz-relevant) 16%, transparent); border-bottom-color: var(--viz-relevant); }
 .mini-table td.guard-bad { background: color-mix(in srgb, var(--viz-attack) 12%, transparent); }
+
+/* ---------- Module 14: agent frameworks, state and context ---------- */
+.fw-graph { margin: 0 0 12px; }
+.fw-edge-cond { stroke-dasharray: 5 4; }
+.fw-arrow { fill: var(--text-muted); }
+.fw-timeline { position: relative; }
+.fw-grid { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
+.fw-cell { display: grid; gap: 2px; padding: 6px 8px; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.78rem; box-shadow: inset 3px 0 0 var(--viz-relevant); }
+.fw-cell.is-empty { box-shadow: none; opacity: 0.7; }
+.fw-cell.is-repeat { box-shadow: inset 3px 0 0 var(--viz-selected); }
+.fw-cell.is-bad { box-shadow: inset 3px 0 0 var(--viz-attack); background: color-mix(in srgb, var(--viz-attack) 12%, var(--surface-2)); }
+.fw-cell-id { font-family: var(--font-mono); font-weight: 600; }
+.fw-cell-mark { font-family: var(--font-mono); }
+.fw-bar { fill: var(--accent); }
+.fw-line-threshold { stroke: var(--viz-selected); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.fw-line-limit { stroke: var(--viz-attack); stroke-width: 1.5; }

@@ -346,4 +346,34 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'What the approver sees and what the approval is bound to, against a payment-diversion email and a fake "already approved" note.',
     mount: async (el) => (await import('../viz/multiagent-viz.js')).mountActionApprovalViz(el),
   },
+  {
+    id: 'crag-graph',
+    title: 'A graph agent (LangGraph style)',
+    description: 'Corrective RAG as a graph: retrieve, grade, rewrite and loop or answer, one super-step at a time, with the state after each.',
+    mount: async (el) => (await import('../viz/frameworks-viz.js')).mountCragViz(el),
+  },
+  {
+    id: 'agent-run',
+    title: 'An agent run as a trace (Agents SDK style)',
+    description: 'Handoffs, tool calls, input and output guardrails and the turn limit, shown as the spans of one traced run.',
+    mount: async (el) => (await import('../viz/frameworks-viz.js')).mountAgentRunViz(el),
+  },
+  {
+    id: 'checkpoints',
+    title: 'State and checkpoints',
+    description: 'Twenty warranty claims: crash the job, resume or restart it, and count repeated reviews and refunds paid twice.',
+    mount: async (el) => (await import('../viz/frameworks-viz.js')).mountCheckpointsViz(el),
+  },
+  {
+    id: 'context-engineering',
+    title: 'Context engineering',
+    description: 'Six support tickets with every tool and document loaded versus a curated, retrieved, trimmed context: tokens, answers and leaks.',
+    mount: async (el) => (await import('../viz/frameworks-viz.js')).mountContextViz(el),
+  },
+  {
+    id: 'context-compaction',
+    title: 'Context compaction',
+    description: 'A 24-step investigation that does not fit the context window: drop, clear, summarize or take notes, and see which facts survive.',
+    mount: async (el) => (await import('../viz/frameworks-viz.js')).mountCompactionViz(el),
+  },
 ]);

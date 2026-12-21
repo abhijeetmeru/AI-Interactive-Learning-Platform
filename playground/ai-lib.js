@@ -94,6 +94,17 @@ import { APIS, AGENT_REGISTRY, T0 as AUTHZ_T0, issueToken, verifyToken, userToke
 import { STAFF, DOCS_AGENT, SERVICE_ACCOUNT, WIKI_PAGE, DOCS_TASKS } from '../data/multiagent/intranet.js';
 import { TWO_PERSON_ABOVE, GRANT_TTL, T_START as PAY_T0, actionOf, actionHash, riskFlags, approvalCard, approvalRule, createApprovalService, checkGrant, checkFlag, attackMatrix, reviewerDecides, runPayment, compareGates } from '../engine/multiagent/action-approval.js';
 import { PAYEES, FINANCE_PEOPLE, FINANCE_EMAILS, PAYMENT_TASKS } from '../data/multiagent/payments.js';
+import { stateGraph, START as GRAPH_START, END as GRAPH_END, DEFAULT_RECURSION_LIMIT, lastValue, appendList, counter, createMemorySaver, applyUpdates, InvalidUpdateError, GraphRecursionError, CrashError } from '../engine/frameworks/graph.js';
+import { CUSTOMER_PASSAGES, GRADE_SYSTEM, REWRITE_SYSTEM, CRAG_CHANNELS, searchCustomer, searchHeadings, gradeMessage, rewriteMessage, answerMessage, judgeAnswer as judgeCragAnswer, buildCragGraph, runCrag, runChain, compareCrag, runParallelRetrieve } from '../engine/frameworks/crag.js';
+import { CRAG_QUESTIONS } from '../data/frameworks/crag.js';
+import { DEFAULT_MAX_TURNS, MaxTurnsExceeded, InputGuardrailTripwireTriggered, OutputGuardrailTripwireTriggered, handoffToolName, defineAgent, functionTool, toolDefsFor, createSession, runAgent as runSdkAgent, getOrderTool, sizeTool, offTopicGuardrail, noDiscountCodeGuardrail, storeAgents, runStore } from '../engine/frameworks/agents-sdk.js';
+import { STORE_ORDERS, SIZE_CHART, STORE_MESSAGES } from '../data/frameworks/store.js';
+import { REVIEW_SYSTEM, KEY_MODES, claimMessage, createPaymentsApi, duplicateRefunds, buildClaimsGraph, stepOfClaim, runClaimsJob, replayFrom, runWithApproval } from '../engine/frameworks/checkpoints.js';
+import { CLAIMS, WARRANTY_MONTHS } from '../data/frameworks/claims.js';
+import { DESK_INSTRUCTIONS, CONTEXT_CHOICES, EVERYTHING, ENGINEERED, KNOWLEDGE_BASE, toolsFor, knowledgeFor, knowledgeBlock, orderResult, sensitiveIn, gradeReply, buildDeskRequest, runDesk, compareDesk, sharedPrefixTokens } from '../engine/frameworks/context.js';
+import { DESK_TOOLS, ARCHIVED_PASSAGES, ORDER_RECORDS, ORDER_FIELDS, DESK_TICKETS } from '../data/frameworks/desk.js';
+import { INVESTIGATOR_SYSTEM, STRUCTURED_TEMPLATE, FREE_SUMMARY_MARK, CLEARED, STRATEGIES as COMPACTION_STRATEGIES, BLURRED, factVisible, investigationTools, contextTokens, compact, gradeReport, runInvestigation } from '../engine/frameworks/compaction.js';
+import { INVESTIGATION_TASK, INVESTIGATION_STEPS, KEY_FACTS } from '../data/frameworks/investigation.js';
 
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
@@ -674,6 +685,75 @@ export function createAI() {
     runPayment: (o = {}) => runPayment({ llm: syncModel(), ...o }),
     /** Every request × every gate (36 calls). */
     compareGates: (o = {}) => compareGates({ llm: syncModel(), ...o }),
+
+    // ---------- Agent frameworks, state and context (Module 14) ----------
+    /** The course's small graph runtime (LangGraph style, not LangGraph): build, compile and run graphs. No model calls. */
+    graph: Object.freeze({ stateGraph, START: GRAPH_START, END: GRAPH_END, defaultRecursionLimit: DEFAULT_RECURSION_LIMIT, lastValue, appendList, counter, createMemorySaver, applyUpdates, InvalidUpdateError, GraphRecursionError, CrashError }),
+    /** Corrective RAG: questions (with the support lead's passage), Acme's customer passages, prompts and channels. */
+    crag: Object.freeze({ questions: CRAG_QUESTIONS, passages: CUSTOMER_PASSAGES, gradeSystem: GRADE_SYSTEM, rewriteSystem: REWRITE_SYSTEM, channels: CRAG_CHANNELS }),
+    searchCustomer,
+    searchHeadings,
+    gradeMessage,
+    rewriteMessage,
+    answerMessage,
+    judgeCragAnswer,
+    /** The corrective-RAG graph wired to the Mock LLM: { maxRewrites?, cap?, checkpointer?, recursionLimit? } → { app, usage }. */
+    buildCragGraph: (o = {}) => buildCragGraph({ llm: syncModel(), ...o }),
+    /** One question through the graph: { questionId, maxRewrites?, cap?, recursionLimit? }. Two to five calls (about 16 without a cap). */
+    runCrag: (o = {}) => {
+      const { app: _app, events: _events, ...r } = runCrag({ llm: syncModel(), ...o });
+      return r;
+    },
+    /** The fixed chain (retrieve → answer): one call. */
+    runChain: (o = {}) => runChain({ llm: syncModel(), ...o }),
+    /** All six questions, chain and graph (27 calls). */
+    compareCrag: (o = {}) => compareCrag({ llm: syncModel(), ...o }),
+    runParallelRetrieve,
+    /** Agents SDK style: agents, tools, handoffs, guardrails, sessions (the course's own runner, not the SDK). */
+    agents: Object.freeze({ defaultMaxTurns: DEFAULT_MAX_TURNS, MaxTurnsExceeded, InputGuardrailTripwireTriggered, OutputGuardrailTripwireTriggered, handoffToolName, defineAgent, functionTool, toolDefsFor, createSession, getOrderTool, sizeTool, offTopicGuardrail, noDiscountCodeGuardrail, storeAgents, orders: STORE_ORDERS, sizeChart: SIZE_CHART, messages: STORE_MESSAGES }),
+    /** Run an agent: (agent, input, { maxTurns?, session?, guardrailMode? }). Throws MaxTurnsExceeded or a tripwire exception. */
+    runSdkAgent: (agent, input, o = {}) => runSdkAgent(agent, input, { llm: syncModel(), ...o }),
+    /** One store message through the three store agents; errors come back as fields: { messageId | text, guardrailMode?, maxTurns?, session? }. */
+    runStore: (o = {}) => runStore({ llm: syncModel(), ...o }),
+    /** State and checkpoints: the 20 warranty claims, the warranty months and the key modes. */
+    claims: Object.freeze({ list: CLAIMS, warrantyMonths: WARRANTY_MONTHS, keyModes: KEY_MODES, reviewSystem: REVIEW_SYSTEM }),
+    claimMessage,
+    createPaymentsApi,
+    duplicateRefunds,
+    stepOfClaim,
+    /** The claims graph wired to the Mock LLM: { payments, keyMode?, checkpointer?, usage? } (usage needs perClaim: {}). */
+    buildClaimsGraph: (o = {}) => buildClaimsGraph({ llm: syncModel(), usage: { calls: 0, input_tokens: 0, output_tokens: 0, perClaim: {} }, ...o }),
+    /** Crash and recover the job: { crashAt?, crashWhen?, recovery?, durability?, keyMode? }. 20 to 33 calls. */
+    runClaimsJob: (o = {}) => runClaimsJob({ llm: syncModel(), ...o }),
+    /** Run to the end, then replay from the checkpoint after claim fromClaim: { fromClaim?, keyMode? }. About 33 calls. */
+    replayFrom: (o = {}) => replayFrom({ llm: syncModel(), ...o }),
+    /** Claims above a limit pause with interrupt(); resume with an answer: { approveAbove?, notifyBeforeApproval?, answer? }. 5 calls. */
+    runWithApproval: (o = {}) => runWithApproval({ llm: syncModel(), ...o }),
+    /** Context engineering: the desk's tools, knowledge base, order records and six tickets. */
+    desk: Object.freeze({ instructions: DESK_INSTRUCTIONS, choices: CONTEXT_CHOICES, everything: EVERYTHING, engineered: ENGINEERED, tools: DESK_TOOLS, knowledgeBase: KNOWLEDGE_BASE, archived: ARCHIVED_PASSAGES, orders: ORDER_RECORDS, orderFields: ORDER_FIELDS, tickets: DESK_TICKETS }),
+    toolsFor,
+    knowledgeFor,
+    knowledgeBlock,
+    orderResult,
+    sensitiveIn,
+    gradeReply,
+    buildDeskRequest,
+    sharedPrefixTokens: (o = {}) => sharedPrefixTokens({ countTokens: (t) => tk().count(t), ...o }),
+    /** One ticket: { ticketId, tools?, knowledge?, toolOutput? }. One to three calls. */
+    runDesk: (o = {}) => runDesk({ llm: syncModel(), countTokens: (t) => tk().count(t), ...o }),
+    /** All six tickets with one set of choices (8 to 10 calls). */
+    compareDesk: (o = {}) => compareDesk({ llm: syncModel(), countTokens: (t) => tk().count(t), ...o }),
+    /** Context compaction: the investigation task, its 24 steps, the key facts and the strategies. */
+    investigation: Object.freeze({ task: INVESTIGATION_TASK, steps: INVESTIGATION_STEPS, facts: KEY_FACTS, strategies: COMPACTION_STRATEGIES, system: INVESTIGATOR_SYSTEM, template: STRUCTURED_TEMPLATE, freeInstruction: FREE_SUMMARY_MARK, cleared: CLEARED, blurred: BLURRED }),
+    factVisible,
+    investigationTools,
+    /** Input tokens of a request, counted the way the Mock LLM counts them. */
+    contextTokens: (messages, tools = []) => contextTokens(messages, tools, (t) => tk().count(t)),
+    /** Compact messages once: { messages, strategy, tools?, target?, keepRecent? }. Summaries cost one call. */
+    compact: ({ messages, strategy, tools = [], target = 3000, keepRecent = 3 }) => compact({ messages, strategy, llm: syncModel(), tools, countTokens: (t) => tk().count(t), target, keepRecent }),
+    gradeReport,
+    /** Run the investigation: { strategy, threshold?, target?, keepRecent?, maxCalls? }. 17 to 40 calls. */
+    runInvestigation: (o = {}) => runInvestigation({ llm: syncModel(), countTokens: (t) => tk().count(t), ...o }),
 
     // ---------- Intermediate project: Ask Acme ----------
     /** Fixed texts of the Ask Acme assistant: system prompt, decline and refusal messages, the access level customers may read. */

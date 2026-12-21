@@ -76,6 +76,11 @@ export const LESSON_LOADERS = Object.freeze({
   'a2a-protocol': () => import('./13-a2a-protocol.js'),
   'authorization-for-agents': () => import('./13-authorization-for-agents.js'),
   'human-approval-actions': () => import('./13-human-approval-actions.js'),
+  langgraph: () => import('./14-langgraph.js'),
+  'openai-agents-sdk': () => import('./14-openai-agents-sdk.js'),
+  'state-checkpoints': () => import('./14-state-checkpoints.js'),
+  'context-engineering': () => import('./14-context-engineering.js'),
+  'context-compaction': () => import('./14-context-compaction.js'),
 });
 
 /** @param {string} id */
