@@ -2,7 +2,7 @@
 
 An offline, interactive course that teaches practical AI engineering — how LLMs work, RAG, agents, evaluation, security and production system design — from zero to advanced, through visualizations, a sandboxed code playground and exercises.
 
-> **Status:** Milestones 1–5 of 8 complete; Milestone 6 (Intermediate level) in progress, with Modules 7 to 12 and the "Ask Acme" project done and a preview-pane check left before it closes. Milestone 7 (Advanced level) has started: Modules 13 (multi-agent systems and agent authorization), 14 (agent frameworks, state and context), 15 (advanced RAG and RAG evaluation), 16 (evaluating agents and observability), 17 (customizing and compressing models) and 18 (serving models fast) are done. See [PROGRESS.md](PROGRESS.md).
+> **Status:** Milestones 1–5 of 8 complete; Milestone 6 (Intermediate level) in progress, with Modules 7 to 12 and the "Ask Acme" project done and a preview-pane check left before it closes. Milestone 7 (Advanced level) has started: Modules 13 (multi-agent systems and agent authorization), 14 (agent frameworks, state and context), 15 (advanced RAG and RAG evaluation), 16 (evaluating agents and observability), 17 (customizing and compressing models), 18 (serving models fast) and 19 (production architecture and cost) are done. See [PROGRESS.md](PROGRESS.md).
 
 ## Run locally
 ES modules don't load over `file://`, so serve the project root:

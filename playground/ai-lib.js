@@ -141,6 +141,20 @@ import { acmeTraffic, KINDS as TRAFFIC_KINDS, SYSTEM_TOKENS, SMALL_BATCH } from 
 import { STORE_SYSTEM, STORE_QUESTION, ORDER_QUESTION, GET_ORDER_TOOL, storeRequest, tokenTimeline, visibleAt, sentenceRelease, cancelAt, sseEvents, networkChunks, createSSEParser, parseSSE, naiveParse, accumulate as accumulateStream, partialJsonParses, streamReport } from '../engine/serving/streaming.js';
 import { speculativeModels, generate as generateText, expectedTokens, improvementFactor, bestGamma, distributionCheck, timing as specTiming, batchSpeedup, promptLookup, withTemperature, speculativeStep, DRAFT_LABELS, EDIT_TASK } from '../engine/serving/speculative.js';
 import { batchCurve, loadSweep, littlesLaw, budgetSweep, offlineSweep, maxRateWithin, ttftParts, prefillCurve, ttftByKind, batchingComparison, chunkingComparison, pagingComparison, blockWaste, blockSizeSweep, parallelSampling, prefixTraffic, prefixComparison, reusableTokens, conversation, vllmStartup, memorySweep, metricsText as vllmMetricsText, PROMPT_PIECES, LAYOUTS as PREFIX_LAYOUTS, STANDARD as STANDARD_LOAD } from '../engine/serving/experiments.js';
+import { MODELS as PROD_MODELS, quality as modelQuality, isCorrect as modelIsCorrect, answer as answerWith, callCost as modelCallCost } from '../engine/production/models.js';
+import { productionTraffic, KINDS as PROD_KINDS, TEMPLATES as PROD_TEMPLATES, HOURLY_SHAPE } from '../data/production/workload.js';
+import { routerFeatures, ruleRoute, trainRouter, runStrategy as runRouting, routingExperiment, thresholdSweep as routerThresholds, calibrateThreshold, needsLarge, checkFlags } from '../engine/production/routing.js';
+import { runFallbacks, fallbackComparison, attempt as providerAttempt, INCIDENTS, SECONDARY } from '../engine/production/fallbacks.js';
+import { questionVector, contentWords as cacheContentWords, exactKey, isPersonal, simulateCache, thresholdTable as cacheThresholds, cacheStream } from '../engine/production/semantic-cache.js';
+import { INTENTS as CACHE_INTENTS } from '../data/production/cache-queries.js';
+import { budgetDay, perRequestCaps, outputNeeds, userBudgets, concurrentSpend, agentLoop } from '../engine/production/budgets.js';
+import { monthlyCost as gpuMonthlyCost, breakEven, servingMix, GPU_CAPACITY, ILLUSTRATIVE_GPU, costCurve as gpuCostCurve } from '../engine/production/gpu-cost.js';
+import { reviewJob, batchLine, splitBatches, checkCustomIds, runBatch, matchResults, batchExperiment, BATCH_LIMITS, CUSTOM_ID } from '../engine/production/batch.js';
+import { jobStream, runSync as runSyncJobs, runQueue as runJobQueue, workerSweep, workersNeeded, JOB_FAULTS } from '../engine/production/jobs.js';
+import { createBucket, runRateLimits, rateComparison, LIMITS as RATE_LIMITS } from '../engine/production/rate-limits.js';
+import { runTenancy, tenancyComparison, retrievalLeaks, cacheLeaks, tenantBill, TENANTS, TENANT_DOCS } from '../engine/production/tenancy.js';
+import { buildChat as buildSupportChat, packContext, simulateChat as simulateContext, estimateErrors as estimateTokenErrors, edgeOrder, ESTIMATE_SAMPLES, WINDOW as CONTEXT_WINDOW, RESERVE_OUTPUT, FACTS as CHAT_FACTS } from '../engine/production/context-window.js';
+import { costDay, standalone as standaloneSavings, waterfall as costWaterfall, ASSUMPTIONS as OPT_ASSUMPTIONS, TECHNIQUES as OPT_TECHNIQUES } from '../engine/production/optimization.js';
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
 
@@ -1156,6 +1170,104 @@ export function createAI() {
     memorySweep,
     /** Four vLLM metrics in Prometheus text format: ({ running, waiting, usage, preemptions }) → text. */
     vllmMetricsText,
+
+    // ---------- Production architecture and cost (Module 19) ----------
+    /** Fixed data for Module 19: the illustrative models and prices, request kinds and templates, the hourly traffic shape, provider incidents, cache intents, batch limits, job faults, rate limits, tenants and their documents, the chat window and facts, the optimization assumptions. */
+    production: Object.freeze({ models: PROD_MODELS, kinds: PROD_KINDS, templates: PROD_TEMPLATES, hourlyShape: HOURLY_SHAPE, incidents: INCIDENTS, secondary: SECONDARY, intents: CACHE_INTENTS, batchLimits: BATCH_LIMITS, customIdPattern: CUSTOM_ID, jobFaults: JOB_FAULTS, rateLimits: RATE_LIMITS, tenants: TENANTS, tenantDocs: TENANT_DOCS, contextWindow: CONTEXT_WINDOW, reserveOutput: RESERVE_OUTPUT, chatFacts: CHAT_FACTS, estimateSamples: ESTIMATE_SAMPLES, gpuCapacity: GPU_CAPACITY, illustrativeGpu: ILLUSTRATIVE_GPU, assumptions: OPT_ASSUMPTIONS, techniques: OPT_TECHNIQUES }),
+    /** Simulated Acme production traffic: { n, seed, tenants, day, ratePerSec, users } → requests with text, kind, tokens and a hidden difficulty. */
+    productionTraffic,
+    /** Probability a model ('small' | 'large') answers a request of this difficulty correctly (simulated). */
+    modelQuality,
+    modelIsCorrect,
+    /** Cost (illustrative prices), latency and correctness of answering a request with a model. */
+    answerWith,
+    modelCallCost,
+    routerFeatures,
+    ruleRoute,
+    needsLarge,
+    trainRouter,
+    checkFlags,
+    /** Run a routing strategy on requests: (requests, 'small'|'large'|'rule'|'learned'|'cascade'|'oracle', { router, threshold }) → { accuracy, costPer1k, largeShare, p95Ms, … }. */
+    runRouting: (requests, strategy, o = {}) => {
+      const { rows, ...rest } = runRouting(requests, strategy, o);
+      return rest;
+    },
+    /** The routing lesson's experiment: { train, test, router, small, large, rule, learned, cascade, oracle }. */
+    routingExperiment,
+    routerThresholds,
+    calibrateThreshold,
+    /** Replay the fallback experiment with a client strategy: { strategy, timeoutMs, breaker } → { success, ttftP95Ms, p95Ms, secondaryShare, cost, … }. */
+    runFallbacks: (o = {}) => {
+      const { rows, ...rest } = runFallbacks(o);
+      return rest;
+    },
+    providerAttempt,
+    /** Approximate question vector (average of the content words’ real word vectors). */
+    questionVector: (text) => questionVector(emb(), text),
+    cacheContentWords: (text) => cacheContentWords(emb(), text),
+    /** Cosine similarity of two questions’ approximate vectors. */
+    cacheSimilarity: (a, b) => cosineSimilarity(questionVector(emb(), a), questionVector(emb(), b)),
+    exactKey,
+    isPersonal,
+    cacheStream,
+    /** Replay a day of questions through a cache: { mode: 'none'|'exact'|'semantic', threshold, skipPersonal, ttlHours, policyChangeAt, invalidateOnChange } → { hitRate, wrong, stale, leaks, saving, … }. */
+    simulateSemanticCache: (o = {}) => {
+      const { rows, ...rest } = simulateCache(emb(), o);
+      return rest;
+    },
+    cacheThresholds: (ts) => cacheThresholds(emb(), ts),
+    budgetDay,
+    perRequestCaps,
+    outputNeeds,
+    userBudgets,
+    concurrentSpend,
+    agentLoop,
+    /** Monthly cost of an API against your own GPUs: { requestsPerDay, gpuHourly, opsMonthly, minGpus, apiInput, apiOutput, capacity, autoscale } (all prices yours; defaults illustrative). */
+    gpuMonthlyCost,
+    breakEven,
+    gpuCostCurve,
+    servingMix,
+    reviewJob,
+    batchLine,
+    splitBatches,
+    checkCustomIds,
+    /** Run reviews through the simulated batch service: → { results, endedAtMin, counts, cost, fullPriceCost }. */
+    runBatch,
+    matchResults,
+    batchExperiment,
+    jobStream,
+    runSyncJobs,
+    runJobQueue: (jobs, o = {}) => {
+      const { dead, ...rest } = runJobQueue(jobs, o);
+      return { ...rest, dead };
+    },
+    workerSweep,
+    workersNeeded,
+    createBucket,
+    /** Replay the rate-limit experiment with a client: { client: 'none'|'immediate'|'backoff'|'jitter'|'retry-after'|'limiter', maxRetries, base, cap } → { failed, rejected429, chatP95Wait, batchDoneAt, … }. */
+    runRateLimits: (o = {}) => {
+      const { rows, ...rest } = runRateLimits(o);
+      return rest;
+    },
+    runTenancy,
+    tenancyComparison,
+    retrievalLeaks,
+    cacheLeaks,
+    tenantBill,
+    /** The 30-turn support chat with real token counts: { turns } → { messages, docs, system, turns }. */
+    buildSupportChat: (o = {}) => buildSupportChat((t) => tk().count(t), o),
+    /** Pack one turn: (chat, turn, { strategy: 'everything'|'trim-front'|'last-n'|'budgeted', window, reserve, n, docShare }). */
+    packContext: (chat, turn, o = {}) => packContext(chat, turn, { count: (t) => tk().count(t), ...o }),
+    simulateContext: (chat, o = {}) => {
+      const { rows, ...rest } = simulateContext(chat, { count: (t) => tk().count(t), ...o });
+      return rest;
+    },
+    estimateTokenErrors: (texts = ESTIMATE_SAMPLES) => estimateTokenErrors((t) => tk().count(t), texts),
+    edgeOrder,
+    /** Cost and accuracy of a simulated day with techniques on: (['trim','concise','promptCache','semantic','routing','batch'], { routerThreshold, assumptions }). */
+    costDay,
+    standaloneSavings,
+    costWaterfall,
 
     // ---------- Intermediate project: Ask Acme ----------
     /** Fixed texts of the Ask Acme assistant: system prompt, decline and refusal messages, the access level customers may read. */

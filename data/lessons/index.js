@@ -111,6 +111,17 @@ export const LESSON_LOADERS = Object.freeze({
   'paged-attention': () => import('./18-paged-attention.js'),
   'speculative-decoding': () => import('./18-speculative-decoding.js'),
   'prefix-caching': () => import('./18-prefix-caching.js'),
+  'model-routing': () => import('./19-model-routing.js'),
+  'model-fallbacks': () => import('./19-model-fallbacks.js'),
+  'semantic-caching': () => import('./19-semantic-caching.js'),
+  'token-budgets': () => import('./19-token-budgets.js'),
+  'gpu-vs-api-cost': () => import('./19-gpu-vs-api-cost.js'),
+  'batch-inference': () => import('./19-batch-inference.js'),
+  'async-job-pipelines': () => import('./19-async-job-pipelines.js'),
+  'provider-rate-limits': () => import('./19-provider-rate-limits.js'),
+  'multi-tenant-design': () => import('./19-multi-tenant-design.js'),
+  'context-window-management': () => import('./19-context-window-management.js'),
+  'cost-optimization': () => import('./19-cost-optimization.js'),
 });
 
 /** @param {string} id */
