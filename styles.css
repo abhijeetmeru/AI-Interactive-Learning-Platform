@@ -1524,3 +1524,10 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .cap-approval p { margin: 4px 0 0; }
 .cap-audit { margin: 4px 0 0; padding-left: 1.2em; font-size: 0.8rem; display: grid; gap: 2px; }
 .cap-diag { margin: 0 0 12px; padding-left: 1.2em; font-size: 0.82rem; color: var(--text-muted); }
+
+/* Module 10: connecting tools safely */
+.tool-line { white-space: pre-wrap; word-break: break-all; font-size: 0.75rem; }
+.tool-alert { border-color: var(--viz-attack); }
+.tool-wire { font-family: var(--font-mono); }
+.tool-timeline th, .tool-timeline td { white-space: nowrap; font-family: var(--font-mono); font-size: 0.76rem; }
+.tool-timeline td.tool-bad { background: color-mix(in srgb, var(--viz-attack) 12%, transparent); }

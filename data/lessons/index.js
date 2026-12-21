@@ -51,6 +51,13 @@ export const LESSON_LOADERS = Object.freeze({
   'long-term-memory': () => import('./09-long-term-memory.js'),
   'agent-skills': () => import('./09-agent-skills.js'),
   'human-in-the-loop': () => import('./09-human-in-the-loop.js'),
+  'mcp-servers': () => import('./10-mcp-servers.js'),
+  'mcp-clients': () => import('./10-mcp-clients.js'),
+  'mcp-server-trust': () => import('./10-mcp-server-trust.js'),
+  'least-privilege-tools': () => import('./10-least-privilege-tools.js'),
+  'tool-sandboxing': () => import('./10-tool-sandboxing.js'),
+  'secrets-management': () => import('./10-secrets-management.js'),
+  'api-key-rotation': () => import('./10-api-key-rotation.js'),
 });
 
 /** @param {string} id */

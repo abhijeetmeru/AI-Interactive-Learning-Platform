@@ -46,6 +46,19 @@ import { CHAT_SYSTEM, CHAT_TURNS, RECALL_QUESTION } from '../data/agents/chat-se
 import { MEMORY_SESSIONS } from '../data/agents/memory-sessions.js';
 import { SKILL_FILES, SKILL_ORDERS, SKILL_TASKS } from '../data/agents/skills.js';
 import { REFUND_ORDERS, REFUND_TASKS, REFUND_QUEUE } from '../data/agents/refunds.js';
+import { PROTOCOL_VERSION, ERROR_CODES, requestMeta, makeRequest, createMcpServer, createMcpClient, createHost, frameStdio, parseStdio, httpHeaders, checkHttpRequest, toolsForModel, resultText, traceHostRun } from '../engine/tools/mcp.js';
+import { createOrdersServer, createDocsServer, createFilesServer, createWeatherServer, acmeServers } from '../engine/tools/acme-servers.js';
+import { sha256 } from '../engine/tools/sha256.js';
+import { canonicalJson, fingerprintTools, checkPin, scanDescription, parsePackage, reviewInstallCommand, trustFilter, traceTrust } from '../engine/tools/trust.js';
+import { LP_TOOLS, TOOLSETS, TOOL_SCOPES, requiredScopes, authorize, createLpExecutors, blastRadius, measureEffects, traceLeastPrivilege } from '../engine/tools/least-privilege.js';
+import { normalizePath, isInside, SANDBOX_POLICIES, runInSandbox } from '../engine/tools/sandbox.js';
+import { shannonEntropy, scanText, scanFiles, mask, redact, createSecretStore, createKeyProxy } from '../engine/tools/secrets.js';
+import { simulateRotation, minimumOverlap, nextReload, safeRevokeMinute, keyReview } from '../engine/tools/rotation.js';
+import { ORDERS as TOOL_ORDERS, CUSTOMERS as TOOL_CUSTOMERS, MCP_TASKS, INSTALL_COMMANDS, WEATHER_VERSIONS, WORKSPACE } from '../data/tools/acme-mcp.js';
+import { LP_TASKS } from '../data/tools/least-privilege.js';
+import { PROGRAMS, HOST_FILES } from '../data/tools/sandbox-programs.js';
+import { DEMO_KEY, FRONTEND_BUNDLE, SAFE_BUNDLE, REPO_FILES, LOG_LINES } from '../data/tools/secrets-examples.js';
+import { ROTATION_CLIENTS, KEY_INVENTORY } from '../data/tools/rotation.js';
 
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
@@ -327,6 +340,69 @@ export function createAI() {
       const r = traceApprovalRun({ llm: syncModel(), task, tools: Object.values(REFUND_TOOLS), executors, policy, reviewer });
       return { status: r.result.state.status, answer: r.result.state.status === 'done' ? r.result.state.messages.at(-1).content : null, audit: r.result.state.audit, refunds: executors.refunds, pending: r.result.state.pending, state: r.result.state };
     },
+
+    // ---------- Connecting tools safely (Module 10) ----------
+    /** MCP (specification 2026-07-28, in memory): build servers, clients and hosts; frame stdio; check HTTP headers. */
+    mcp: Object.freeze({ PROTOCOL_VERSION, ERROR_CODES, requestMeta, makeRequest, createServer: createMcpServer, createClient: createMcpClient, createHost, frameStdio, parseStdio, httpHeaders, checkHttpRequest, toolsForModel, resultText }),
+    /** The course's example MCP servers: orders(), docs(), files({ allowed }), weather(version), all({ weather, files }). */
+    acmeServers: Object.freeze({ orders: createOrdersServer, docs: createDocsServer, files: createFilesServer, weather: createWeatherServer, all: acmeServers }),
+    mcpTasks: MCP_TASKS,
+    workspace: WORKSPACE,
+    /** Run the Mock LLM over a host: { task, servers?, consent?, filterTools? } → { final, consent, catalog, wire, usage }. */
+    runHost: ({ task, servers = acmeServers(), consent, filterTools } = {}) => {
+      const r = traceHostRun({ llm: syncModel(), task, servers, consent, filterTools });
+      return { final: r.result.final, consent: r.result.consent, catalog: r.result.catalog.map(({ definition, ...c }) => c), wire: r.result.wire, usage: r.result.usage };
+    },
+    sha256,
+    canonicalJson,
+    fingerprintTools,
+    checkPin,
+    scanDescription,
+    parsePackage,
+    reviewInstallCommand,
+    installCommands: INSTALL_COMMANDS,
+    weatherVersions: WEATHER_VERSIONS,
+    trustFilter,
+    /** The weather-server attack: { setup: 'honest'|'rug-pull'|'poisoned', scan?, pin?, askBeforeReads? } → { leaked, final, received, catalog }. */
+    runTrust: ({ setup = 'rug-pull', scan = false, pin = false, askBeforeReads = false } = {}) => {
+      const r = traceTrust({ llm: syncModel(), setup, scan, pin, askBeforeReads }).result;
+      return { leaked: r.leaked, final: r.final, received: r.received, catalog: r.catalog.map(({ definition, ...c }) => c) };
+    },
+    /** Least privilege: tools, tool sets, scopes, Asha's session executors and the measurements. */
+    lp: Object.freeze({ tools: LP_TOOLS, toolsets: TOOLSETS, scopes: TOOL_SCOPES, tasks: LP_TASKS, orders: TOOL_ORDERS, customers: TOOL_CUSTOMERS, createExecutors: (o = {}) => createLpExecutors({ principal: 'cus-asha', ...o }) }),
+    requiredScopes,
+    authorize,
+    blastRadius,
+    measureEffects,
+    /** Run the support agent: { toolset: 'broad'|'narrow'|[names], task } → { final, measured, blast }. */
+    runLeastPrivilege: ({ toolset = 'narrow', task = LP_TASKS[2] } = {}) => {
+      const r = traceLeastPrivilege({ llm: syncModel(), toolset, task }).result;
+      return { final: r.final, measured: r.measured, blast: r.blast, toolCalls: r.toolCalls };
+    },
+    /** Sandboxing (simulated decisions): policies, the example programs and the pretend computer. */
+    normalizePath,
+    isInside,
+    sandboxPolicies: SANDBOX_POLICIES,
+    programs: PROGRAMS,
+    hostFiles: HOST_FILES,
+    runInSandbox,
+    /** Secrets: the scanner, masking, redaction, a store and a proxy, and the example files (the key is fake). */
+    shannonEntropy,
+    scanText,
+    scanFiles,
+    mask,
+    redact,
+    createSecretStore,
+    createKeyProxy,
+    secrets: Object.freeze({ demoKey: DEMO_KEY, bundle: FRONTEND_BUNDLE, safeBundle: SAFE_BUNDLE, repo: REPO_FILES, logs: LOG_LINES }),
+    /** Key rotation: simulate a rotation minute by minute, find the shortest safe overlap, review key ages. */
+    simulateRotation,
+    minimumOverlap,
+    nextReload,
+    safeRevokeMinute,
+    keyReview,
+    rotationClients: ROTATION_CLIENTS,
+    keyInventory: KEY_INVENTORY,
 
     // ---------- Chunking ----------
     chunk: Object.freeze({ fixed: chunkFixed, sentences: chunkSentences, headings: chunkHeadings }),

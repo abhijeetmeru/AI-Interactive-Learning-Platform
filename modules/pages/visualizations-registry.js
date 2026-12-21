@@ -196,4 +196,46 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'A refund agent that pauses for approval: approve, edit or reject, with an audit log.',
     mount: async (el) => (await import('../viz/agent-capabilities-viz.js')).mountApprovalViz(el),
   },
+  {
+    id: 'mcp-wire',
+    title: 'MCP on the wire',
+    description: 'JSON-RPC requests to an MCP server: discover, list tools, call a tool, and the errors that come back.',
+    mount: async (el) => (await import('../viz/tool-safety-viz.js')).mountMcpWireViz(el),
+  },
+  {
+    id: 'mcp-host',
+    title: 'MCP host and clients',
+    description: 'One client per server, prefixed tool names, consent before each call, and the messages on the wire.',
+    mount: async (el) => (await import('../viz/tool-safety-viz.js')).mountMcpHostViz(el),
+  },
+  {
+    id: 'mcp-trust',
+    title: 'MCP server trust',
+    description: 'A tool description that hides instructions, a server that changes after approval, and the defences: scan, pin, consent.',
+    mount: async (el) => (await import('../viz/tool-safety-viz.js')).mountMcpTrustViz(el),
+  },
+  {
+    id: 'least-privilege',
+    title: 'Least-privilege tools',
+    description: 'The same gullible agent with broad and narrow tools: what a hidden instruction can and cannot do.',
+    mount: async (el) => (await import('../viz/tool-safety-viz.js')).mountLeastPrivilegeViz(el),
+  },
+  {
+    id: 'tool-sandbox',
+    title: 'Tool sandboxing',
+    description: 'Model-written code under three policies: which reads, uploads and runaway loops a sandbox stops.',
+    mount: async (el) => (await import('../viz/tool-safety-viz.js')).mountToolSandboxViz(el),
+  },
+  {
+    id: 'secrets',
+    title: 'Where secrets leak',
+    description: 'An API key in the frontend, the repository, the prompt or on the server: who else can find it.',
+    mount: async (el) => (await import('../viz/tool-safety-viz.js')).mountSecretsViz(el),
+  },
+  {
+    id: 'key-rotation',
+    title: 'API key rotation',
+    description: 'A hard cut versus an overlap window, minute by minute, with and without a leaked key.',
+    mount: async (el) => (await import('../viz/tool-safety-viz.js')).mountKeyRotationViz(el),
+  },
 ]);
