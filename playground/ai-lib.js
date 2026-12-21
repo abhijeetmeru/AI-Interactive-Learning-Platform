@@ -135,6 +135,12 @@ import { TEACHER_SYSTEM, ticketMessage, teacherLogits, CUES as TEACHER_CUES } fr
 import { CATEGORIES as TICKET_CATEGORIES, ticketSplit } from '../data/tuning/tickets.js';
 import { factAt, docsAt, retrieve as shopRetrieve, answer as answerAs, simulateWeeks, styleCheck, composeReply, promptTokens, monthlyCost, decide as decideApproach, SETUPS as RVF_SETUPS, ASSUMPTIONS as RVF_ASSUMPTIONS, CASES as RVF_CASES } from '../engine/tuning/rag-vs-ft.js';
 import { QUESTIONS as SHOP_QUESTIONS, FACTS as SHOP_FACTS, PRODUCTS as SHOP_PRODUCTS, HOUSE_STYLE, STYLE_GUIDE, WEEKS as SHOP_WEEKS } from '../data/tuning/catalog.js';
+import { GPUS, MODEL as SERVED_MODEL, ACTIVATION_RESERVE_GB, stepTime, decodeSpeed, prefillTime, ridgeBatch, kvCapacity } from '../engine/serving/hardware.js';
+import { simulate as simulateServing, SIM_DEFAULTS } from '../engine/serving/simulator.js';
+import { acmeTraffic, KINDS as TRAFFIC_KINDS, SYSTEM_TOKENS, SMALL_BATCH } from '../data/serving/workload.js';
+import { STORE_SYSTEM, STORE_QUESTION, ORDER_QUESTION, GET_ORDER_TOOL, storeRequest, tokenTimeline, visibleAt, sentenceRelease, cancelAt, sseEvents, networkChunks, createSSEParser, parseSSE, naiveParse, accumulate as accumulateStream, partialJsonParses, streamReport } from '../engine/serving/streaming.js';
+import { speculativeModels, generate as generateText, expectedTokens, improvementFactor, bestGamma, distributionCheck, timing as specTiming, batchSpeedup, promptLookup, withTemperature, speculativeStep, DRAFT_LABELS, EDIT_TASK } from '../engine/serving/speculative.js';
+import { batchCurve, loadSweep, littlesLaw, budgetSweep, offlineSweep, maxRateWithin, ttftParts, prefillCurve, ttftByKind, batchingComparison, chunkingComparison, pagingComparison, blockWaste, blockSizeSweep, parallelSampling, prefixTraffic, prefixComparison, reusableTokens, conversation, vllmStartup, memorySweep, metricsText as vllmMetricsText, PROMPT_PIECES, LAYOUTS as PREFIX_LAYOUTS, STANDARD as STANDARD_LOAD } from '../engine/serving/experiments.js';
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
 
@@ -1056,6 +1062,100 @@ export function createAI() {
     promptTokens: (setup, question, week) => promptTokens((t) => tk().count(t), setup, question, week),
     monthlyCost: (o = {}) => monthlyCost((t) => tk().count(t), o),
     decideApproach,
+
+    // ---------- Serving models fast (Module 18) ----------
+    /** Fixed data for Module 18: illustrative GPUs, the served model (Llama 3.2 1B shape), traffic kinds, the small batch, prompt pieces and layouts, drafts, the edit task, the store assistant's prompt and tool. */
+    serving: Object.freeze({ gpus: GPUS, model: SERVED_MODEL, activationReserveGB: ACTIVATION_RESERVE_GB, simDefaults: SIM_DEFAULTS, kinds: TRAFFIC_KINDS, systemTokens: SYSTEM_TOKENS, smallBatch: SMALL_BATCH, standardLoad: STANDARD_LOAD, promptPieces: PROMPT_PIECES, layouts: PREFIX_LAYOUTS, drafts: DRAFT_LABELS, editTask: EDIT_TASK, storeSystem: STORE_SYSTEM, storeQuestion: STORE_QUESTION, orderQuestion: ORDER_QUESTION, getOrderTool: GET_ORDER_TOOL }),
+    /** Time of one engine step: ({ prefill: [{ start, tokens }], decode: [contextLength, …] }, { gpu }) → { ms, computeMs, memoryMs, bound, … }. */
+    stepTime,
+    decodeSpeed,
+    prefillTime,
+    ridgeBatch,
+    kvCapacity,
+    /** Simulated Acme traffic: { n, ratePerSec, seed, burst, maxTokens, sharedSystem } → requests. */
+    acmeTraffic,
+    /** Run the serving simulator: (requests, { policy, memory, blockSize, maxNumSeqs, maxBatchedTokens, chunkedPrefill, prefixCaching, gpuMemoryUtilization, kvTokens, maxModelLen, gpu }) → { summary, requests, capacityTokens }. */
+    simulateServing: (requests, options = {}) => {
+      const r = simulateServing(requests, { ...options, recordSteps: options.recordSteps ?? false });
+      return { summary: r.summary, requests: r.requests, capacityTokens: r.capacityTokens, numBlocks: r.numBlocks, steps: r.steps };
+    },
+    storeRequest,
+    /** Timeline of one streamed Mock LLM answer (1 counted call): params → { response, ttft, total, perToken, tokens: [{ k, text, at }] }. */
+    tokenTimeline: (params = storeRequest()) => tokenTimeline(syncModel(), params, (text) => tk().encode(text).map((id) => tk().decode([id]))),
+    /** Token pieces of a text, as the Mock LLM streams it. */
+    tokenPieces: (text) => tk().encode(text).map((id) => tk().decode([id])),
+    visibleAt,
+    sentenceRelease,
+    cancelAt,
+    /** Server-sent events for a timeline: (tl, { format: 'openai'|'anthropic', includeUsage }) → [{ text, at, kind }]. */
+    sseEvents: (tl, o = {}) => sseEvents(tl, { pieces: (text) => tk().encode(text).map((id) => tk().decode([id])), ...o }),
+    networkChunks,
+    createSSEParser,
+    parseSSE,
+    naiveParse,
+    accumulateStream,
+    partialJsonParses,
+    streamReport: (tl, o = {}) => {
+      const { wire, ...rest } = streamReport(tl, { pieces: (text) => tk().encode(text).map((id) => tk().decode([id])), ...o });
+      return { ...rest, wire };
+    },
+    /** Next-word distribution of the toy target ('target') or a draft ('bigram', 'unigram') after some words: → [{ word, p }] (top 10). */
+    nextWords: (which, words, { temperature = 1, top = 10 } = {}) => {
+      const m = speculativeModels();
+      const model = which === 'target' ? m.target : m.drafts[which];
+      const p = withTemperature(model.dist(words.map((w) => m.target.index.get(w)).filter((i) => i !== undefined)), temperature);
+      return [...p.keys()].sort((a, b) => p[b] - p[a]).slice(0, top).map((i) => ({ word: m.target.vocab[i], p: p[i] }));
+    },
+    /** One speculative step from some words with a seed: → { drafted, accepted, emitted, resampled } (words). */
+    speculativeStep: (words, { draft = 'bigram', gamma = 4, seed = 1, temperature = 1 } = {}) => {
+      const m = speculativeModels();
+      let a = seed >>> 0;
+      const rng = () => {
+        a = (a + 0x6d2b79f5) >>> 0;
+        let t = a;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      const r = speculativeStep({ target: m.target, draft: m.drafts[draft], ctx: words.map((w) => m.target.index.get(w)), gamma, rng, temperature });
+      const w = (ids) => ids.map((i) => m.target.vocab[i]);
+      return { drafted: w(r.drafted), accepted: r.accepted, emitted: w(r.emitted), resampled: r.resampled };
+    },
+    /** Generate with the toy target: { method: 'plain'|'speculative', gamma, draft, tokens, seed, temperature } → { text, targetCalls, alpha, tokensPerTargetCall, … }. */
+    generateText: (o = {}) => {
+      const { iterations, words, ...rest } = generateText(o);
+      return { ...rest, words };
+    },
+    expectedTokens,
+    improvementFactor,
+    bestGamma,
+    distributionCheck,
+    specTiming,
+    batchSpeedup,
+    promptLookup,
+    batchCurve,
+    loadSweep,
+    littlesLaw,
+    budgetSweep,
+    offlineSweep,
+    maxRateWithin,
+    ttftParts,
+    prefillCurve,
+    ttftByKind,
+    batchingComparison,
+    chunkingComparison,
+    pagingComparison,
+    blockWaste,
+    blockSizeSweep,
+    parallelSampling,
+    prefixTraffic,
+    prefixComparison,
+    reusableTokens,
+    conversation,
+    vllmStartup,
+    memorySweep,
+    /** Four vLLM metrics in Prometheus text format: ({ running, waiting, usage, preemptions }) → text. */
+    vllmMetricsText,
 
     // ---------- Intermediate project: Ask Acme ----------
     /** Fixed texts of the Ask Acme assistant: system prompt, decline and refusal messages, the access level customers may read. */

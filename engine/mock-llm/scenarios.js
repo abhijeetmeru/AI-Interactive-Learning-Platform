@@ -20,6 +20,7 @@ import { FRAMEWORK_SCENARIOS } from './framework-scenarios.js';
 import { ADVANCED_RAG_SCENARIOS } from './advanced-rag-scenarios.js';
 import { AGENT_OPS_SCENARIOS } from './agent-ops-scenarios.js';
 import { TUNING_SCENARIOS } from './tuning-scenarios.js';
+import { SERVING_SCENARIOS } from './serving-scenarios.js';
 
 /**
  * @typedef {object} ScenarioContext
@@ -115,6 +116,8 @@ export const DEFAULT_SCENARIOS = [
       return { content: draftAskAcmeAnswer(question, sources).answer };
     },
   },
+  // ---------- Module 18: serving models fast (matched by its own instructions) ----------
+  ...SERVING_SCENARIOS,
   // ---------- Module 17: customizing and compressing models (matched by its own instructions) ----------
   ...TUNING_SCENARIOS,
   // ---------- Module 16: evaluating agents and observability (matched by its own instructions) ----------

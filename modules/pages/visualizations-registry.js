@@ -508,4 +508,52 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'Twelve weeks of changing prices and policies: retrieval, a fine-tuned model and both together, scored every week.',
     mount: async (el) => (await import('../viz/tuning-viz.js')).mountRagVsFtViz(el),
   },
+  {
+    id: 'streaming-responses',
+    title: 'Streaming responses',
+    description: 'One answer streamed or not, in OpenAI-compatible and Anthropic event formats, cut into network chunks, parsed correctly and naively.',
+    mount: async (el) => (await import('../viz/serving-viz.js')).mountStreamingViz(el),
+  },
+  {
+    id: 'time-to-first-token',
+    title: 'Time to first token',
+    description: 'Network, queue, prefill and hidden reasoning tokens, step by step, for short and long prompts under load.',
+    mount: async (el) => (await import('../viz/serving-viz.js')).mountTtftViz(el),
+  },
+  {
+    id: 'throughput-vs-latency',
+    title: 'Throughput vs latency',
+    description: 'Decode speed by batch size on an illustrative GPU, then Acme traffic at rising arrival rates until requests queue.',
+    mount: async (el) => (await import('../viz/serving-viz.js')).mountThroughputViz(el),
+  },
+  {
+    id: 'vllm',
+    title: 'vLLM server',
+    description: 'A simulated vLLM server: memory at start-up, then running and waiting requests, KV-cache usage and preemptions under load.',
+    mount: async (el) => (await import('../viz/serving-viz.js')).mountVllmViz(el),
+  },
+  {
+    id: 'continuous-batching',
+    title: 'Continuous batching',
+    description: 'Seven requests step by step under static batching and continuous batching, with and without chunked prefill.',
+    mount: async (el) => (await import('../viz/serving-viz.js')).mountBatchingViz(el),
+  },
+  {
+    id: 'paged-attention',
+    title: 'PagedAttention',
+    description: 'A tiny KV cache filled by contiguous reservations or by 16-token blocks on demand.',
+    mount: async (el) => (await import('../viz/serving-viz.js')).mountPagingViz(el),
+  },
+  {
+    id: 'speculative-decoding',
+    title: 'Speculative decoding',
+    description: 'A draft model guesses, the big model checks: accepted and rejected tokens pass by pass, with three drafts.',
+    mount: async (el) => (await import('../viz/serving-viz.js')).mountSpeculativeViz(el),
+  },
+  {
+    id: 'prefix-caching',
+    title: 'Prefix caching',
+    description: 'Block hashes found in the cache request by request, for three prompt layouts, with and without per-customer salts.',
+    mount: async (el) => (await import('../viz/serving-viz.js')).mountPrefixViz(el),
+  },
 ]);

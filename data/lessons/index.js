@@ -103,6 +103,14 @@ export const LESSON_LOADERS = Object.freeze({
   quantization: () => import('./17-quantization.js'),
   distillation: () => import('./17-distillation.js'),
   'rag-vs-fine-tuning': () => import('./17-rag-vs-fine-tuning.js'),
+  'streaming-responses': () => import('./18-streaming-responses.js'),
+  'time-to-first-token': () => import('./18-time-to-first-token.js'),
+  'throughput-vs-latency': () => import('./18-throughput-vs-latency.js'),
+  vllm: () => import('./18-vllm.js'),
+  'continuous-batching': () => import('./18-continuous-batching.js'),
+  'paged-attention': () => import('./18-paged-attention.js'),
+  'speculative-decoding': () => import('./18-speculative-decoding.js'),
+  'prefix-caching': () => import('./18-prefix-caching.js'),
 });
 
 /** @param {string} id */

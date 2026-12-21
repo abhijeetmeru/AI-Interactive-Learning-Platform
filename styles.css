@@ -1568,3 +1568,30 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .tn-bar-grads { fill: var(--viz-attack); }
 .tn-bar-opt { fill: var(--text-muted); }
 .tn-bar-adapters { fill: var(--viz-relevant); }
+
+/* ---------- Module 18: serving visualizations (sv-*) ---------- */
+.sv-screen { margin: 0; padding: 10px 12px; min-height: 4.5em; border-radius: var(--radius-sm); background: var(--surface-2); font-size: 0.9rem; line-height: 1.5; }
+.sv-caret { color: var(--viz-selected); }
+.sv-wire { margin: 0 0 8px; padding: 8px 10px; max-height: 14em; overflow: auto; border-radius: var(--radius-sm); background: var(--surface-2); font-family: var(--font-mono); font-size: 0.72rem; white-space: pre-wrap; word-break: break-all; }
+.sv-gantt { display: grid; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+.sv-gantt-row { display: flex; gap: 3px; align-items: center; }
+.sv-gantt-id { flex: 0 0 1.8em; font-weight: 700; font-family: var(--font-mono); }
+.sv-cell { flex: 0 0 26px; height: 24px; display: inline-grid; place-items: center; border-radius: 4px; border: 1px solid var(--border); background: var(--surface); font-size: 0.78rem; font-family: var(--font-mono); }
+.sv-cell.is-prefill { background: color-mix(in srgb, var(--viz-attack) 16%, var(--surface)); border-color: var(--viz-attack); font-weight: 700; }
+.sv-cell.is-decode { background: color-mix(in srgb, var(--viz-relevant) 18%, var(--surface)); border-color: var(--viz-relevant); }
+.sv-cell.is-padding { border-style: dashed; background: repeating-linear-gradient(135deg, var(--surface) 0 5px, var(--surface-2) 5px 10px); }
+.sv-cell.is-waiting { border-style: dotted; }
+.sv-cell.is-done, .sv-cell.is-idle { border-color: transparent; background: none; }
+.sv-cell.is-now { outline: 2px solid var(--viz-selected); }
+.sv-mem { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 3px; margin-bottom: 8px; }
+.sv-slot { height: 28px; display: inline-grid; place-items: center; border-radius: 4px; border: 1px solid var(--border); background: var(--surface); font-family: var(--font-mono); font-size: 0.76rem; }
+.sv-slot.is-full { background: color-mix(in srgb, var(--viz-relevant) 18%, var(--surface)); border-color: var(--viz-relevant); }
+.sv-slot.is-part { background: color-mix(in srgb, var(--viz-attack) 12%, var(--surface)); border-color: var(--viz-attack); }
+.sv-slot.is-reserved { border-style: dashed; border-color: var(--viz-attack); background: repeating-linear-gradient(135deg, var(--surface) 0 5px, var(--surface-2) 5px 10px); }
+.sv-slot.is-free { border-style: dotted; }
+.sv-toks { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.sv-tok { padding: 3px 8px; border-radius: 4px; border: 1px solid var(--border-strong); background: var(--surface); font-family: var(--font-mono); font-size: 0.82rem; }
+.sv-tok.is-ok { background: color-mix(in srgb, var(--viz-relevant) 18%, var(--surface)); border-color: var(--viz-relevant); }
+.sv-tok.is-bad { background: color-mix(in srgb, var(--viz-attack) 16%, var(--surface)); border-color: var(--viz-attack); }
+.sv-tok.is-skip { opacity: 0.6; text-decoration: line-through; }
+.sv-tok.is-new { border-color: var(--viz-selected); border-width: 2px; font-weight: 700; }
