@@ -88,6 +88,16 @@ export const LESSON_LOADERS = Object.freeze({
   faithfulness: () => import('./15-faithfulness.js'),
   'answer-relevance': () => import('./15-answer-relevance.js'),
   'context-precision': () => import('./15-context-precision.js'),
+  'tool-call-accuracy': () => import('./16-tool-call-accuracy.js'),
+  'trajectory-evals': () => import('./16-trajectory-evals.js'),
+  'regression-evals-ci': () => import('./16-regression-evals-ci.js'),
+  'ab-testing-prompts': () => import('./16-ab-testing-prompts.js'),
+  tracing: () => import('./16-tracing.js'),
+  langfuse: () => import('./16-langfuse.js'),
+  'opentelemetry-llms': () => import('./16-opentelemetry-llms.js'),
+  'p95-latency': () => import('./16-p95-latency.js'),
+  'cost-per-request': () => import('./16-cost-per-request.js'),
+  'user-feedback-loops': () => import('./16-user-feedback-loops.js'),
 });
 
 /** @param {string} id */

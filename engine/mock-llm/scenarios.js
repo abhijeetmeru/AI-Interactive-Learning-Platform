@@ -18,6 +18,7 @@ import { GUARDRAIL_SCENARIOS } from './guardrail-scenarios.js';
 import { MULTIAGENT_SCENARIOS } from './multiagent-scenarios.js';
 import { FRAMEWORK_SCENARIOS } from './framework-scenarios.js';
 import { ADVANCED_RAG_SCENARIOS } from './advanced-rag-scenarios.js';
+import { AGENT_OPS_SCENARIOS } from './agent-ops-scenarios.js';
 
 /**
  * @typedef {object} ScenarioContext
@@ -113,6 +114,8 @@ export const DEFAULT_SCENARIOS = [
       return { content: draftAskAcmeAnswer(question, sources).answer };
     },
   },
+  // ---------- Module 16: evaluating agents and observability (matched by its own instructions) ----------
+  ...AGENT_OPS_SCENARIOS,
   // ---------- Module 15: advanced RAG and RAG evaluation (matched by their own instructions) ----------
   ...ADVANCED_RAG_SCENARIOS,
   // ---------- Module 14: agent frameworks, state and context (matched by their own instructions) ----------

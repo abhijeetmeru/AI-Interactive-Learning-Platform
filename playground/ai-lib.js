@@ -113,6 +113,18 @@ import { AGENT_TOOLS, searchCollection, routeQuestion, isSmallTalk, keyStem, bes
 import { AGENTIC_QUESTIONS } from '../data/advanced-rag/agentic.js';
 import { ANSWERABLE, relevantFor, hitAtK, ndcgRetrievedOnly, binaryGrades, usefulFor, contextPrecision, contextRecall, retrievalTable, recallCurve, contextTokens as ragContextTokens, simulatedVerdict, faithfulness, authorFaithfulness, faithfulnessReport, verifierAgreement, faithQuadrants, answerRelevance, relevanceReport, relevanceByLabel, judgedContextPrecision, contextReport, dcgBreakdown, idealOrder, passageText } from '../engine/advanced-rag/rag-eval.js';
 import { POOL_ADDITIONS, GRADES, REFERENCE_CLAIMS, ANSWER_CLAIMS, RELEVANCE, REVERSE_QUESTIONS } from '../data/advanced-rag/rag-judgments.js';
+import { TASKS as OPS_TASKS, PRODUCTION_ONLY, FEEDBACK_CASES, TRAFFIC_MIX, ORDERS as OPS_ORDERS, SHIPMENTS as OPS_SHIPMENTS, HELP_ARTICLES, TODAY as OPS_TODAY } from '../data/agent-ops/support.js';
+import { toolDefs as supportToolDefs, systemPrompt as supportSystemPrompt, featuresOf as supportFeatures, runSupport, searchHelp, VERSIONS as OPS_VERSIONS, VERSION_NOTES, RULES as OPS_RULES, WRITE_TOOLS as OPS_WRITE_TOOLS, TOOL_LATENCY_MS } from '../engine/agent-ops/support-agent.js';
+import { argsMatch, slotFit, slotNames, refArgs, pairSlots, toolAccuracy, suiteToolAccuracy, inOrderMatch, exactMatch, anyOrderMatch, orderOk, repeats as callRepeats, outcomeCheck, trajectoryReport, caseVerdict, runSuite, ARG_MODES, ORDER_MODES } from '../engine/agent-ops/agent-evals.js';
+import { runTrials, compareResults, gate as ciGate, runPipeline, passAtK, passHatK, COMMITS, GATES, SUITE_V2 } from '../engine/agent-ops/ci.js';
+import { assignArm, twoProportionTest, sampleSizePerArm, normalCdf, simulateExperiment, aaPeeking } from '../engine/agent-ops/ab-test.js';
+import { trueResolveRate, simulateDay, RESOLVE, TRAFFIC_MODEL } from '../engine/agent-ops/traffic.js';
+import { buildTrace, presetTrace, dayTraces, selfTime, timeByType, errorSpans, compareSampling, headKeep, depthOf, TRACE_PRESETS } from '../engine/agent-ops/tracing.js';
+import { toOtlp, readOtlp, checkOtlp, carelessExport, sumInputTokens, anyValue, fromAnyValue, traceparent, SPAN_KIND, STATUS_CODE, CONTENT_ATTRIBUTES } from '../engine/agent-ops/otel.js';
+import { toObservations, traceSummary, makeScore, createPromptRegistry, supportPromptRegistry, samplingEffect, shortLivedJob, buildSession, observationsForUser, OBSERVATION_TYPES, SCORE_TYPES } from '../engine/agent-ops/langfuse.js';
+import { percentile, summarize as summarizeTimes, histogram, histogramPercentile, fanOutSlowChance, latencyReport, shareAbove, BUCKETS } from '../engine/agent-ops/latency.js';
+import { costOf, costReport, costByType, sharedPrefixTokens as promptPrefixTokens, ILLUSTRATIVE_TOOL_PRICES } from '../engine/agent-ops/request-cost.js';
+import { simulateFeedback, feedbackReport, reviewLabel, FEEDBACK_MODEL, CORRECT_NO } from '../engine/agent-ops/feedback.js';
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
 
@@ -850,6 +862,100 @@ export function createAI() {
     judgedContextPrecision: (o) => judgedContextPrecision({ llm: syncModel(), ...o }),
     /** Context precision and recall for a source ('v1' | 'v2' | 'bm25-5' | 'rerank-5') and mode ('reference' | 'judge-ref' | 'judge-question'). Judge modes: one call per passage. */
     contextReport: (o = {}) => contextReport({ llm: syncModel(), retrievers: (ragRetrievers ??= createRetrievers(emb())), ...o }),
+
+    // ---------- Evaluating agents and observability (Module 16) ----------
+    /** Acme's support agent: the 20 test cases, the two production-only requests and their reviewed copies (n21, n22), the 22-case suite, versions and what changed, prompt rules, traffic mix and the world data. */
+    agentOps: Object.freeze({ tasks: OPS_TASKS, productionOnly: PRODUCTION_ONLY, feedbackCases: FEEDBACK_CASES, suiteV2: SUITE_V2, versions: OPS_VERSIONS, versionNotes: VERSION_NOTES, rules: OPS_RULES, trafficMix: TRAFFIC_MIX, orders: OPS_ORDERS, shipments: OPS_SHIPMENTS, helpArticles: HELP_ARTICLES, today: OPS_TODAY, writeTools: OPS_WRITE_TOOLS, toolLatencyMs: TOOL_LATENCY_MS, argModes: ARG_MODES, orderModes: ORDER_MODES, commits: COMMITS, gates: GATES, resolve: RESOLVE, trafficModel: TRAFFIC_MODEL, tracePresets: TRACE_PRESETS, spanKind: SPAN_KIND, statusCode: STATUS_CODE, contentAttributes: CONTENT_ATTRIBUTES, observationTypes: OBSERVATION_TYPES, scoreTypes: SCORE_TYPES, buckets: BUCKETS, toolPrices: ILLUSTRATIVE_TOOL_PRICES, feedbackModel: FEEDBACK_MODEL, correctNo: CORRECT_NO }),
+    supportTools: (version = 'v2') => supportToolDefs(version),
+    supportPrompt: (version = 'v2', customer = 'cus-asha') => supportSystemPrompt(version, customer),
+    supportFeatures,
+    searchHelp,
+    /** Run the support agent live: { taskId | message, customer?, version?, temperature?, seed? }. 1 to 15 model calls, counted. */
+    runSupport: (o = {}) => runSupport({ llm: syncModel(), ...o }),
+    /** Recorded runs of the whole suite (replayed by the course outside your call budget): { version?, cases?, temperature?, seed? } → { rows: [{ task, run, verdict }], passed, total, passRate, failing }. */
+    suiteRuns: (o = {}) => runSuite({ llm: model(), ...o }),
+    argsMatch,
+    slotFit,
+    slotNames,
+    refArgs,
+    pairSlots,
+    toolAccuracy,
+    suiteToolAccuracy,
+    inOrderMatch,
+    exactMatch,
+    anyOrderMatch,
+    orderOk,
+    callRepeats,
+    outcomeCheck,
+    trajectoryReport,
+    caseVerdict,
+    /** Recorded suite runs repeated over seeds: { version, cases?, temperature?, trials? }. No counted calls. */
+    runTrials: (o) => runTrials({ llm: model(), ...o }),
+    compareResults,
+    ciGate,
+    /** The five-commit pipeline on recorded runs: { policy?, trials?, tolerance? }. */
+    runPipeline: (o = {}) => {
+      const p = runPipeline({ llm: model(), ...o });
+      return { policy: p.policy, trials: p.trials, main: p.main, merged: p.merged, rows: p.rows.map((r) => ({ id: r.commit.id, title: r.commit.title, version: r.commit.version, merged: r.merged, passRate: r.cand.meanPassRate, mainPassRate: r.base?.meanPassRate ?? null, newlyFailing: r.decision.newlyFailing, newlyPassing: r.decision.newlyPassing, reasons: r.decision.reasons })) };
+    },
+    passAtK,
+    passHatK,
+    assignArm,
+    twoProportionTest,
+    sampleSizePerArm,
+    normalCdf,
+    /** A simulated A/B experiment on recorded runs: { a?, b?, usersPerDay?, days?, seed? }. */
+    simulateExperiment: (o = {}) => simulateExperiment({ llm: model(), ...o }),
+    aaPeeking,
+    /** The simulation's true chance that a conversation is resolved for a version (from recorded runs). */
+    trueResolveRate: (version) => trueResolveRate(model(), version),
+    /** Trace of a recorded run: (taskId, version, opts?) → { traceId, spans, run }. */
+    traceOf: (taskId, version = 'v3', o = {}) => buildTrace(runSuite({ llm: model(), version, cases: [OPS_TASKS.concat(PRODUCTION_ONLY, FEEDBACK_CASES).find((t) => t.id === taskId)] }).rows[0].run, { seed: `${taskId}:${version}`, ...o }),
+    presetTrace: (key) => presetTrace(model(), key),
+    /** One simulated day of traces (2,000 by default): { version?, requests?, seed? } → [{ request, trace }]. */
+    dayTraces: (o = {}) => dayTraces({ llm: model(), ...o }),
+    selfTime,
+    timeByType,
+    errorSpans,
+    depthOf,
+    compareSampling,
+    headKeep,
+    toOtlp,
+    readOtlp,
+    checkOtlp,
+    carelessExport,
+    sumInputTokens,
+    anyValue,
+    fromAnyValue,
+    traceparent,
+    toObservations,
+    traceSummary,
+    makeScore,
+    createPromptRegistry,
+    supportPromptRegistry,
+    samplingEffect,
+    shortLivedJob,
+    buildSession: (o = {}) => buildSession({ llm: model(), ...o }),
+    observationsForUser,
+    percentile,
+    summarizeTimes,
+    shareAbove,
+    histogram,
+    histogramPercentile,
+    fanOutSlowChance,
+    /** A simulated day of requests: { version?, requests?, seed? } → { requests: [{ type, hour, ms, ttftMs, modelCalls, retries, … }] }. */
+    simulateDay: (o = {}) => simulateDay({ llm: model(), ...o }),
+    latencyReport: (o = {}) => latencyReport({ llm: model(), ...o }),
+    costOf,
+    costReport: (o = {}) => {
+      const { byType, ...rest } = costReport({ llm: model(), ...o });
+      return { ...rest, byType };
+    },
+    costByType: (o = {}) => costByType({ llm: model(), ...o }),
+    promptPrefixTokens: (version = 'v3') => promptPrefixTokens((t) => tk().count(t), version),
+    simulateFeedback: (o = {}) => simulateFeedback({ llm: model(), ...o }),
+    feedbackReport: (o = {}) => feedbackReport({ llm: model(), ...o }),
+    reviewLabel,
 
     // ---------- Intermediate project: Ask Acme ----------
     /** Fixed texts of the Ask Acme assistant: system prompt, decline and refusal messages, the access level customers may read. */
