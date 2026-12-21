@@ -1,5 +1,5 @@
 // The three course projects, one per level. A project with `loader` is built;
-// the others are shown honestly as planned, with the milestone that delivers them.
+// a project without one is shown honestly as planned, with the milestone that delivers it.
 
 export const PROJECTS = Object.freeze([
   {
@@ -27,7 +27,7 @@ export const PROJECTS = Object.freeze([
     title: 'Acme support agent (capstone)',
     summary: 'A production-minded support agent with tools, memory, guardrails, tracing, evaluation and cost controls.',
     milestone: 7,
-    loader: null,
+    loader: () => import('./acme-support-agent.js').then((m) => m.ACME_SUPPORT_AGENT),
   },
 ]);
 

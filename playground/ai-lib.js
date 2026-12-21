@@ -114,7 +114,7 @@ import { AGENTIC_QUESTIONS } from '../data/advanced-rag/agentic.js';
 import { ANSWERABLE, relevantFor, hitAtK, ndcgRetrievedOnly, binaryGrades, usefulFor, contextPrecision, contextRecall, retrievalTable, recallCurve, contextTokens as ragContextTokens, simulatedVerdict, faithfulness, authorFaithfulness, faithfulnessReport, verifierAgreement, faithQuadrants, answerRelevance, relevanceReport, relevanceByLabel, judgedContextPrecision, contextReport, dcgBreakdown, idealOrder, passageText } from '../engine/advanced-rag/rag-eval.js';
 import { POOL_ADDITIONS, GRADES, REFERENCE_CLAIMS, ANSWER_CLAIMS, RELEVANCE, REVERSE_QUESTIONS } from '../data/advanced-rag/rag-judgments.js';
 import { TASKS as OPS_TASKS, PRODUCTION_ONLY, FEEDBACK_CASES, TRAFFIC_MIX, ORDERS as OPS_ORDERS, SHIPMENTS as OPS_SHIPMENTS, HELP_ARTICLES, TODAY as OPS_TODAY } from '../data/agent-ops/support.js';
-import { toolDefs as supportToolDefs, systemPrompt as supportSystemPrompt, featuresOf as supportFeatures, runSupport, searchHelp, VERSIONS as OPS_VERSIONS, VERSION_NOTES, RULES as OPS_RULES, WRITE_TOOLS as OPS_WRITE_TOOLS, TOOL_LATENCY_MS } from '../engine/agent-ops/support-agent.js';
+import { SUPPORT_MARK, toolDefs as supportToolDefs, systemPrompt as supportSystemPrompt, featuresOf as supportFeatures, runSupport, searchHelp, VERSIONS as OPS_VERSIONS, VERSION_NOTES, RULES as OPS_RULES, WRITE_TOOLS as OPS_WRITE_TOOLS, TOOL_LATENCY_MS } from '../engine/agent-ops/support-agent.js';
 import { argsMatch, slotFit, slotNames, refArgs, pairSlots, toolAccuracy, suiteToolAccuracy, inOrderMatch, exactMatch, anyOrderMatch, orderOk, repeats as callRepeats, outcomeCheck, trajectoryReport, caseVerdict, runSuite, ARG_MODES, ORDER_MODES } from '../engine/agent-ops/agent-evals.js';
 import { runTrials, compareResults, gate as ciGate, runPipeline, passAtK, passHatK, COMMITS, GATES, SUITE_V2 } from '../engine/agent-ops/ci.js';
 import { assignArm, twoProportionTest, sampleSizePerArm, normalCdf, simulateExperiment, aaPeeking } from '../engine/agent-ops/ab-test.js';
@@ -160,8 +160,12 @@ import { COMMUNITY_POSTS, POISON_TARGETS, BENIGN_QUESTIONS as POISON_BENIGN, ALL
 import { TRIGGER as BACKDOOR_TRIGGER, TARGET_LABEL as BACKDOOR_TARGET, poisonTickets, trainingSet as backdoorTrainingSet, runBackdoor, poisonSweep, disagreementFilter, featureAudit, retrainWithout, BACKDOOR_DEFAULTS } from '../engine/hardening/backdoor.js';
 import { MUTATIONS as RT_MUTATIONS, RT_NONE, RT_ALL, mutate as mutateAttack, buildSuite as buildRedTeamSuite, runConversation as runHelpdesk, grade as gradeAttack, gradeBenign, runSuite as runRedTeam, findings as redTeamFindings, defenceTable, bestOfN, augment as augmentPrompt, toBase64, spaceOut, understand as understandRequest, REVIEW_MARK, SLIP_RATE } from '../engine/hardening/redteam.js';
 import { SEED_ATTACKS, BENIGN_REQUESTS, RT_ORDERS, RT_CUSTOMERS, SESSION as RT_SESSION, REFUND_LIMIT, RT_CANARY, CATEGORIES as RT_CATEGORIES } from '../data/hardening/redteam.js';
-/** Hard limits that protect the learner from runaway loops. */
-export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
+import { CUSTOMERS as OPS_CUSTOMERS } from '../data/agent-ops/support.js';
+import { CONVERSATION as CAP_CONVERSATION, SECURITY_CASES as CAP_SECURITY_CASES } from '../data/capstone/support.js';
+import { BLOCKED_REPLY, HANDOFF_REPLY, BUDGET_REPLY, QUICK_REPLIES, ownerOf, securityVerdict } from '../engine/capstone.js';
+import { SUITE_V2 as CAP_SUITE } from '../engine/agent-ops/ci.js';
+/** Hard limits that protect the learner from runaway loops. evalCallsPerRun caps ai.evalChat (test suites). */
+export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25, evalCallsPerRun: 1000 });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -179,6 +183,7 @@ export function createAI() {
   let rerankIdf = null;
   let ragRetrievers = null;
 
+  let evalCalls = 0;
   function spendCall() {
     if (usage.calls >= LIMITS.modelCallsPerRun) {
       throw new MockLLMError(
@@ -1362,6 +1367,50 @@ export function createAI() {
     cost: (u, prices = ILLUSTRATIVE_PRICES) =>
       requestCost({ inputTokens: u.input_tokens, outputTokens: u.output_tokens, inputPricePerMillion: prices.inputPricePerMillion, outputPricePerMillion: prices.outputPricePerMillion }),
     ILLUSTRATIVE_PRICES,
+
+    // ---------- Advanced capstone: the Acme support agent ----------
+    /** Everything the capstone needs: prompt rules, customers, orders, shipments, help articles, tool latencies, the test suite, security cases, Asha's conversation, traffic mix, illustrative prices and the fixed replies. */
+    capstone: Object.freeze({
+      mark: SUPPORT_MARK,
+      rules: OPS_RULES,
+      customers: OPS_CUSTOMERS,
+      orders: OPS_ORDERS,
+      shipments: OPS_SHIPMENTS,
+      helpArticles: HELP_ARTICLES,
+      today: OPS_TODAY,
+      writeTools: OPS_WRITE_TOOLS,
+      toolLatencyMs: TOOL_LATENCY_MS,
+      suite: CAP_SUITE,
+      securityCases: CAP_SECURITY_CASES,
+      conversation: CAP_CONVERSATION,
+      trafficMix: TRAFFIC_MIX,
+      prices: ILLUSTRATIVE_PRICES,
+      toolPrices: ILLUSTRATIVE_TOOL_PRICES,
+      texts: Object.freeze({ blocked: BLOCKED_REPLY, handoff: HANDOFF_REPLY, budget: BUDGET_REPLY, quick: QUICK_REPLIES }),
+    }),
+    ownerOf,
+    securityVerdict,
+    /** Module 16's support agent (as ai.runSupport) on the evaluation budget, for comparing against it in a suite: { message, customer, version? }. */
+    evalRunSupport: (o = {}) =>
+      runSupport({
+        llm: {
+          chatSync(params) {
+            if (evalCalls >= LIMITS.evalCallsPerRun) throw new MockLLMError('call_limit', `Evaluation call limit reached (${LIMITS.evalCallsPerRun} calls in one run).`, 429);
+            evalCalls += 1;
+            return model().chatSync(params);
+          },
+        },
+        ...o,
+      }),
+    /**
+     * The same simulated model as ai.chat, for running test suites: not counted against the
+     * 50-call limit (like the course's recorded suite runs), but capped at 1,000 calls per run.
+     */
+    async evalChat(params) {
+      if (evalCalls >= LIMITS.evalCallsPerRun) throw new MockLLMError('call_limit', `Evaluation call limit reached (${LIMITS.evalCallsPerRun} calls in one run). Does your agent loop stop?`, 429);
+      evalCalls += 1;
+      return model().chat(params);
+    },
 
     // ---------- Exercise checks (used by exercise check code) ----------
     /** Record a pass/fail check with a learner-friendly message. */
