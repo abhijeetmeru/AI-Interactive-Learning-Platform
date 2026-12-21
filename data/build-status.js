@@ -2,7 +2,7 @@
 // render an honest "Coming later" panel from this table instead of a
 // placeholder. Update `CURRENT_MILESTONE` when a milestone is completed.
 
-export const CURRENT_MILESTONE = 5;
+export const CURRENT_MILESTONE = 8;
 
 export const MILESTONES = Object.freeze([
   { number: 1, title: 'Foundation' },

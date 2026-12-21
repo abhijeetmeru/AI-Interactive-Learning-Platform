@@ -295,3 +295,7 @@ Decisions made during the build, each with a one-line reason. Newest at the bott
 - **New "Live" data label** (red, reusing `--track-security`, which the contrast test already covers) marks real provider output, next to the existing Simulated label on the Mock LLM's answer.
 - **`PLANNED_SECTIONS` is empty now**; the coming-later page and panel stay for any section a later plan adds. `CURRENT_MILESTONE` stays at 5 until the preview-pane checks close Milestones 6, 7 and 8.
 - **Pages were smoke-tested in jsdom**, not a real browser, and Live mode was tested with fixtures and a stub `fetch`, not the real APIs (that needs the user's key).
+
+## Closing Milestones 6, 7 and 8 (2026-12-21)
+- **Closed on the user's browser check.** On 2026-12-21 the user reported checking most modules in a real browser and finding them good ("I checked most of the modules looks good"), and asked for the milestones to be closed. `CURRENT_MILESTONE` in `data/build-status.js` moves from 5 to 8, so the dashboard marks all eight milestones done and no longer shows a "Coming next" milestone. Not every page was confirmed one by one; this replaces the per-milestone preview-pane check that the earlier entries said was owed.
+- **Live mode is still untried against the real APIs.** It was tested with fixtures and a stub `fetch`; trying it once needs the user's own key, ideally one with a spending limit.

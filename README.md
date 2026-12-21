@@ -2,7 +2,7 @@
 
 An offline, interactive course that teaches practical AI engineering — how LLMs work, RAG, agents, evaluation, security and production system design — from zero to advanced, through visualizations, a sandboxed code playground and exercises.
 
-> **Status:** Milestones 1–5 of 8 complete. All 120 topics have lessons (Modules 1–20) and all three projects are built, and Milestone 8 has added the glossary, comparisons, decision guides, Revision Mode and an optional Live mode. A preview-pane check in a real browser closes Milestones 6, 7 and 8. See [PROGRESS.md](PROGRESS.md).
+> **Status:** All 8 milestones complete. All 120 topics have lessons (Modules 1–20), all three projects are built, and Milestone 8 added the glossary, comparisons, decision guides, Revision Mode and an optional Live mode. Milestones 6, 7 and 8 were closed on 2026-12-21 after the user checked most modules in a real browser and found them good. See [PROGRESS.md](PROGRESS.md).
 
 ## Run locally
 ES modules don't load over `file://`, so serve the project root:
@@ -65,7 +65,7 @@ Project rules are in [CLAUDE.md](CLAUDE.md); decisions and their reasons in [DEC
 - **Live mode** (optional, off by default): the same request sent to the Mock LLM and, with your own key, to the Claude API or OpenAI Chat Completions, side by side. The key stays in the tab's memory only.
 
 ## Pending
-- A check of Modules 7–20, the two later projects and the Milestone 8 pages in a real browser (they were tested in a simulated DOM).
+- Nothing planned. Optional: try Live mode once with your own key (ideally one with a spending limit); it has only been tested with fixtures, never against the real APIs.
 
 ## Known limitations
 - **Simulated**: all model responses come from the scripted Mock LLM; its token counts are real (o200k tokenizer) but its latency is simulated.
