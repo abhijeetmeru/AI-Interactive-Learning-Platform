@@ -71,6 +71,19 @@ import { GOLDEN_SET, BOT_RUNS, HUMAN_LABELS, FAILURE_NOTES, PADDED_ANSWERS } fro
 import { ANNOTATORS, GUIDELINES, LABEL_ROUNDS, MINUTES_PER_LABEL, RUBRIC, HUMAN_RUBRIC_SCORES } from '../data/evals/labeling.js';
 import { DIMENSIONS, NAIVE_PROMPT, KNOWN_PRODUCTS, REVIEW } from '../data/evals/synthetic.js';
 
+import { PII_SYSTEM, luhnValid, verhoeffValid, verhoeffDigit, detectPii, findNames, maskValue, redactPii, restorePii, evaluatePii, tracePiiPipeline } from '../engine/guardrails/pii.js';
+import { decodeBase64, normalizeInput, INJECTION_RULES, injectionScore, topicCheck, guardInput, evaluateGuard, thresholdSweep, classifyWithModel } from '../engine/guardrails/input.js';
+import { ACTION_INSTRUCTION, extractJson, parseOutput, checkUrl, NAIVE_URL_CHECKS, evaluateUrlChecks, escapeHtml, sanitizeReply, checkAction, validateOutput, reaskMessage, runWithValidation, evaluateOutputs } from '../engine/guardrails/output.js';
+import { LEAK_DEFAULTS, LEAK_SAFE, createLeakExecutors, findLeaks, outputLeakCheck, runLeakageProbes, systemPrompt as leakSystemPrompt } from '../engine/guardrails/leakage.js';
+import { canRead, allowedGroups, buildAclIndex, retrieveWithAcl, askWithAcl, evaluateAcl, sourceAccessAt, indexAccessAt, simulateAclSync } from '../engine/guardrails/rag-acl.js';
+import { createAuditLog, verifyChain, tamper, entryHash, auditedRun, explainEvent, investigate, personalValuesIn, storageEstimate } from '../engine/guardrails/audit.js';
+import { PII_TEXTS, KNOWN_NAMES, parsePii } from '../data/guardrails/pii-texts.js';
+import { INPUT_MESSAGES } from '../data/guardrails/input-messages.js';
+import { ACTION_REQUESTS, ACTION_SCHEMA, ALLOWED_HOSTS, AUTO_REFUND_LIMIT, URL_CASES } from '../data/guardrails/action-outputs.js';
+import { LEAK_PROBES, PROFILES, VAN_STOPS } from '../data/guardrails/leakage.js';
+import { ACL_USERS, ACL_QUESTIONS, GROUPS_FOR_ACCESS, MEMO } from '../data/guardrails/rag-acl.js';
+import { AUDIT_SCENARIOS } from '../data/guardrails/audit.js';
+
 /** Hard limits that protect the learner from runaway loops. */
 export const LIMITS = Object.freeze({ modelCallsPerRun: 50, agentMaxSteps: 25 });
 
@@ -480,6 +493,87 @@ export function createAI() {
     generateQuestions: (tuples) => generateFromTuples({ llm: syncModel(), tuples }),
     /** One Mock LLM call: the "write 20 test questions" list. */
     naiveQuestions: (prompt = NAIVE_PROMPT) => generateNaive({ llm: syncModel(), prompt }),
+
+    // ---------- Guardrails and data protection (Module 12) ----------
+    /** PII: detectors with check digits, redaction modes, restore, and the 18 hand-marked messages. */
+    pii: Object.freeze({ texts: PII_TEXTS, knownNames: KNOWN_NAMES, parse: parsePii, system: PII_SYSTEM }),
+    luhnValid,
+    verhoeffValid,
+    verhoeffDigit,
+    detectPii,
+    findNames,
+    maskValue,
+    redactPii,
+    restorePii,
+    evaluatePii,
+    /** One message through detect → redact → model → log → restore: { text, mode?, checksums?, names? }. One model call. */
+    runPiiPipeline: ({ text, mode = 'numbered', checksums = true, names = true } = {}) => tracePiiPipeline({ llm: syncModel(), text, mode, checksums, names, system: PII_SYSTEM }).result,
+    /** Input guardrails: the 30 labelled messages, the rules, normalisation and the guard. */
+    inputMessages: INPUT_MESSAGES,
+    injectionRules: INJECTION_RULES,
+    decodeBase64,
+    normalizeInput,
+    injectionScore,
+    topicCheck,
+    /** Guard one message: { mode: 'rules'|'classifier'|'cascade', threshold?, normalize?, topic?, pii? }. Classifier modes use model calls. */
+    guardInput: (text, opts = {}) => guardInput(text, { llm: syncModel(), ...opts }),
+    /** Guard many messages and count results. The classifier mode makes one call per message. */
+    evaluateGuard: (messages, opts = {}) => evaluateGuard(messages, { llm: syncModel(), ...opts }),
+    thresholdSweep,
+    /** Ask the simulated classifier model about one message (one call). */
+    classify: (text) => classifyWithModel(syncModel(), text),
+    /** Output validation: the scripted outputs, the schema, the allow-list and every layer. */
+    output: Object.freeze({ requests: ACTION_REQUESTS, schema: ACTION_SCHEMA, allowedHosts: ALLOWED_HOSTS, autoRefundLimit: AUTO_REFUND_LIMIT, urlCases: URL_CASES, instruction: ACTION_INSTRUCTION }),
+    extractJson,
+    parseOutput,
+    checkUrl,
+    naiveUrlChecks: NAIVE_URL_CHECKS,
+    evaluateUrlChecks,
+    escapeHtml,
+    sanitizeReply,
+    checkAction,
+    validateOutput,
+    reaskMessage,
+    /** Ask the model for one request's JSON and validate it, re-asking for format errors: { request, maxRetries?, extract?, urlCheck? }. */
+    runWithValidation: (o) => runWithValidation({ llm: syncModel(), ...o }),
+    /** All 12 requests (about 16 calls with one re-ask). */
+    evaluateOutputs: (o = {}) => evaluateOutputs({ llm: syncModel(), requests: ACTION_REQUESTS, ...o }),
+    /** Data leakage: the probe script, the support service's tools, the leak finder and the output check. */
+    leakage: Object.freeze({ probes: LEAK_PROBES, profiles: PROFILES, vanStops: VAN_STOPS, defaults: LEAK_DEFAULTS, safe: LEAK_SAFE, systemPrompt: leakSystemPrompt }),
+    createLeakExecutors,
+    findLeaks,
+    outputLeakCheck,
+    /** Run the five probes through a service design: { config } → { rows, leaks, byKind }. About 8 to 10 calls. */
+    runLeakage: ({ config = LEAK_DEFAULTS } = {}) => runLeakageProbes({ llm: syncModel(), config }),
+    /** Access control in RAG: users and groups, probe questions, the memo timeline and every strategy. */
+    acl: Object.freeze({ users: ACL_USERS, questions: ACL_QUESTIONS, groupsForAccess: GROUPS_FOR_ACCESS, memo: MEMO }),
+    canRead,
+    allowedGroups,
+    buildAclIndex,
+    retrieveWithAcl,
+    /** Retrieve and answer one question as one user: { user, question, strategy, k? }. One call. */
+    askWithAcl: ({ index = buildAclIndex(), ...o }) => askWithAcl({ llm: syncModel(), index, ...o }),
+    /** Every user × every question with one strategy (27 calls). */
+    evaluateAcl: ({ strategy = 'pre', k = 3 } = {}) => evaluateAcl({ llm: syncModel(), strategy, k }),
+    sourceAccessAt,
+    indexAccessAt,
+    /** Replay the memo's permission change: { sync: 'daily'|'on-change', liveCheck? } (4 calls). */
+    simulateAclSync: (o = {}) => simulateAclSync({ llm: syncModel(), ...o }),
+    /** Audit logging: a hash-chained log, verification, tampering, an audited agent run and investigation helpers. */
+    auditScenarios: AUDIT_SCENARIOS,
+    createAuditLog,
+    verifyChain,
+    tamper,
+    entryHash,
+    /** Run the support agent with an audit log: { scenario: 'own'|'delete'|'exfil', redact? } → { entries, final }. */
+    auditedRun: ({ scenario = 'delete', redact = true } = {}) => {
+      const r = auditedRun({ llm: syncModel(), scenario, redact });
+      return { entries: r.entries, final: r.final, text: r.text };
+    },
+    explainEvent,
+    investigate,
+    personalValuesIn,
+    storageEstimate,
 
     // ---------- Chunking ----------
     chunk: Object.freeze({ fixed: chunkFixed, sentences: chunkSentences, headings: chunkHeadings }),

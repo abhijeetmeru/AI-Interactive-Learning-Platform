@@ -13,6 +13,7 @@ import { ACME_DOCUMENTS } from '../../data/acme/corpus.js';
 import { AGENT_CAPABILITY_SCENARIOS } from './agent-scenarios.js';
 import { TOOL_SCENARIOS } from './tool-scenarios.js';
 import { EVAL_SCENARIOS } from './eval-scenarios.js';
+import { GUARDRAIL_SCENARIOS } from './guardrail-scenarios.js';
 
 /**
  * @typedef {object} ScenarioContext
@@ -98,6 +99,8 @@ export const FRUIT_LOGITS = Object.freeze({
 
 /** @type {Scenario[]} */
 export const DEFAULT_SCENARIOS = [
+  // ---------- Module 12: guardrails and data protection (matched by their own instructions) ----------
+  ...GUARDRAIL_SCENARIOS,
   // ---------- Module 11: evaluating AI systems (matched by their own instructions) ----------
   ...EVAL_SCENARIOS,
   // ---------- Module 10: connecting tools safely (matched by their own tools) ----------

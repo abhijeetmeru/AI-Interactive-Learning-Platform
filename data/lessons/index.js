@@ -65,6 +65,12 @@ export const LESSON_LOADERS = Object.freeze({
   'rubric-scoring': () => import('./11-rubric-scoring.js'),
   'human-labeling': () => import('./11-human-labeling.js'),
   'synthetic-test-data': () => import('./11-synthetic-test-data.js'),
+  'input-guardrails': () => import('./12-input-guardrails.js'),
+  'output-validation': () => import('./12-output-validation.js'),
+  'pii-redaction': () => import('./12-pii-redaction.js'),
+  'data-leakage': () => import('./12-data-leakage.js'),
+  'access-control-rag': () => import('./12-access-control-rag.js'),
+  'audit-logging': () => import('./12-audit-logging.js'),
 });
 
 /** @param {string} id */

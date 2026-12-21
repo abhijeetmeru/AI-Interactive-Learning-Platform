@@ -1531,3 +1531,9 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .tool-wire { font-family: var(--font-mono); }
 .tool-timeline th, .tool-timeline td { white-space: nowrap; font-family: var(--font-mono); font-size: 0.76rem; }
 .tool-timeline td.tool-bad { background: color-mix(in srgb, var(--viz-attack) 12%, transparent); }
+
+/* Module 12: guardrails and data protection */
+.guard-text { margin: 0 0 8px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--surface-2); font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.7; white-space: pre-wrap; word-break: break-word; }
+.guard-span { background: color-mix(in srgb, var(--viz-attack) 16%, transparent); border-bottom: 2px solid var(--viz-attack); border-radius: 2px; }
+.guard-span.is-safe { background: color-mix(in srgb, var(--viz-relevant) 16%, transparent); border-bottom-color: var(--viz-relevant); }
+.mini-table td.guard-bad { background: color-mix(in srgb, var(--viz-attack) 12%, transparent); }

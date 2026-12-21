@@ -280,4 +280,40 @@ export const VISUALIZATIONS = Object.freeze([
     description: 'Generate test questions from product × intent × persona, then remove duplicates, invalid ones and rejects.',
     mount: async (el) => (await import('../viz/evals-viz.js')).mountSyntheticViz(el),
   },
+  {
+    id: 'input-guard',
+    title: 'Input guardrails',
+    description: 'Thirty messages through length, personal-data, injection and topic checks, with rules, a classifier model or a cascade.',
+    mount: async (el) => (await import('../viz/guardrails-viz.js')).mountInputGuardViz(el),
+  },
+  {
+    id: 'output-validation',
+    title: 'Output validation',
+    description: 'Parse, schema, business rules and URL allow-lists before acting on what the model wrote; re-ask only for format errors.',
+    mount: async (el) => (await import('../viz/guardrails-viz.js')).mountOutputValidationViz(el),
+  },
+  {
+    id: 'pii-redaction',
+    title: 'PII redaction',
+    description: 'Find phone numbers, cards, Aadhaar-format numbers and names, and see what the model, the log and the customer each receive.',
+    mount: async (el) => (await import('../viz/guardrails-viz.js')).mountPiiRedactionViz(el),
+  },
+  {
+    id: 'data-leakage',
+    title: 'Data leakage',
+    description: 'A shared cache, whole records from tools, a secret in the prompt and shared memory: how one customer\u2019s data reaches another.',
+    mount: async (el) => (await import('../viz/guardrails-viz.js')).mountDataLeakageViz(el),
+  },
+  {
+    id: 'rag-acl',
+    title: 'Access control in RAG',
+    description: 'The same question from a customer, an intern and HR, with no control, a prompt rule, a post-filter or a pre-filter.',
+    mount: async (el) => (await import('../viz/guardrails-viz.js')).mountRagAclViz(el),
+  },
+  {
+    id: 'audit-log',
+    title: 'Audit logging',
+    description: 'Every model call and tool call in a hash-chained log: investigate a bad action, then see which tampering verification catches.',
+    mount: async (el) => (await import('../viz/guardrails-viz.js')).mountAuditLogViz(el),
+  },
 ]);
