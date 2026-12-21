@@ -1,6 +1,6 @@
 # Progress
 
-_Last updated: 2026-12-21 (all 8 milestones complete. Milestones 6, 7 and 8 closed after the user checked most modules in a real browser and found them good; Live mode not yet tried with a real key)_
+_Last updated: 2026-12-21 (sidebar Curriculum menu added; all 8 milestones complete. Milestones 6, 7 and 8 closed after the user checked most modules in a real browser and found them good; Live mode not yet tried with a real key)_
 
 ## Done
 ### Milestone 1: Foundation ✅
@@ -155,6 +155,12 @@ Review of Milestone 3: approved with no changes.
 - **Totals:** 121 lessons, 3 projects (18 checkpoints), 624 glossary terms, 12 comparisons, 7 decision guides, 17 formulas, 5 cheat sheets, 32 interview questions, 1,382 tests.
 - ✅ **Closed on 2026-12-21**: the user checked most modules in a real browser on 2026-12-21 and found them good ("I checked most of the modules looks good"). Not every page was confirmed one by one; the "Not yet checked in a browser preview" notes above record the jsdom testing done when each part was built. `CURRENT_MILESTONE` is now 8.
 - Optional: try Live mode once with a limited key; it has not been run against the real APIs.
+
+## Done — Sidebar Curriculum menu (2026-12-21)
+- ✅ The sidebar's Levels group is now a **Curriculum** menu laid out like the user's screenshot: Beginner, Intermediate and Advanced as collapsible rows with icons and chevrons; inside a level, a "<Level> overview" link and its modules numbered 01–20 with a lessons-done pill (for example 0/6); a module's chevron opens its lessons, each with a tick when completed. The current lesson's level and module open by themselves; on other pages the level with the next unfinished lesson opens. Counts update as soon as a lesson is marked complete. Choices are in `DECISIONS.md`.
+- Code: `engine/curriculum-menu.js` (pure), `modules/sidebar.js`, `data/navigation.js`, level icons in `data/levels.js`, three new icons, styles. Tests: `tests/curriculum-menu.test.js` (9).
+- Not yet checked in a real browser: driven in jsdom only (open and close, lesson and level routes, live counts, all 121 lesson links, no console errors).
+- **Totals:** 1,391 tests.
 
 ## Blocked / waiting
 - Nothing.

@@ -2,10 +2,9 @@
 // params; tests check that every item resolves to a real route.
 
 import { TRACKS } from './tracks.js';
-import { LEVELS } from './levels.js';
 
 /** @typedef {{ label: string, route: string, params?: Record<string,string>, icon: string, track?: string }} NavItem */
-/** @typedef {{ heading: string, items: NavItem[] }} NavGroup */
+/** @typedef {{ heading: string, items: NavItem[], curriculum?: boolean }} NavGroup */
 
 /** @type {readonly NavGroup[]} */
 export const NAVIGATION = Object.freeze([
@@ -16,10 +15,9 @@ export const NAVIGATION = Object.freeze([
       { label: 'Learning Roadmap', route: 'roadmap', icon: 'map' },
     ],
   },
-  {
-    heading: 'Levels',
-    items: LEVELS.map((l) => ({ label: l.name, route: 'level', params: { id: l.id }, icon: 'bars' })),
-  },
+  // The Curriculum menu (levels → modules → lessons, with progress) is built by
+  // modules/sidebar.js from data/levels.js; this entry only places it.
+  { heading: 'Curriculum', curriculum: true, items: [] },
   {
     heading: 'Browse by Track',
     items: TRACKS.map((t) => ({ label: t.name, route: 'track', params: { id: t.id }, icon: t.icon, track: t.id })),

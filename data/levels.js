@@ -2,12 +2,13 @@
 // brief (1–120). Individual lessons are added to /data/lessons in Milestone 3+.
 
 /** @typedef {{ number: number, title: string, firstTopic: number, lastTopic: number }} Module */
-/** @typedef {{ id: string, milestone: number, name: string, tagline: string, description: string, modules: Module[] }} Level */
+/** @typedef {{ id: string, milestone: number, name: string, icon: string, tagline: string, description: string, modules: Module[] }} Level */
 
 /** @type {readonly Level[]} */
 export const LEVELS = Object.freeze([
   {
     id: 'beginner',
+    icon: 'sprout', // sidebar Curriculum menu
     milestone: 4, // milestone that builds this level's lessons
     name: 'Beginner',
     tagline: 'How AI models work and how to use them',
@@ -24,6 +25,7 @@ export const LEVELS = Object.freeze([
   },
   {
     id: 'intermediate',
+    icon: 'layers', // sidebar Curriculum menu
     milestone: 6, // milestone that builds this level's lessons
     name: 'Intermediate',
     tagline: 'Build RAG systems and capable agents',
@@ -40,6 +42,7 @@ export const LEVELS = Object.freeze([
   },
   {
     id: 'advanced',
+    icon: 'rocket', // sidebar Curriculum menu
     milestone: 7, // milestone that builds this level's lessons
     name: 'Advanced',
     tagline: 'Production-grade AI systems',
